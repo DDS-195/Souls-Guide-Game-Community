@@ -26,7 +26,11 @@ const {
   style: cardStyle,
   start: startSort,
   keyboard: keyboardSort,
-} = useCardReorder(games, () => busy.value || loading.value || !!error.value || !!modal.value, persistOrder)
+} = useCardReorder(
+  games,
+  () => busy.value || loading.value || !!error.value || !!modal.value,
+  persistOrder,
+)
 let alive = true
 function setSortList(element: unknown) {
   sortList.value = element instanceof HTMLElement ? element : null
@@ -38,11 +42,17 @@ async function load() {
   error.value = ''
   try {
     const r = await adminApi.getAdminGames()
-    if (ticket === requestId) games.value = r.data
+    if (ticket === requestId) {
+      games.value = r.data
+    }
   } catch (e) {
-    if (ticket === requestId) error.value = errorMessage(e, '加载失败，请重试')
+    if (ticket === requestId) {
+      error.value = errorMessage(e, '加载失败，请重试')
+    }
   } finally {
-    if (ticket === requestId) loading.value = false
+    if (ticket === requestId) {
+      loading.value = false
+    }
   }
 }
 onMounted(load)
@@ -57,14 +67,22 @@ function open(kind: 'create' | 'edit' | 'status' | 'delete', game: Game | null =
   modal.value = kind
 }
 function close() {
-  if (!busy.value) modal.value = null
+  if (!busy.value) {
+    modal.value = null
+  }
 }
 async function save() {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   const kind = modal.value
   const game = selected.value
   if (kind === 'create' || kind === 'edit') {
-    if (!form.value.name.trim() || form.value.name.trim().length > 50 || form.value.description.length > 500) {
+    if (
+      !form.value.name.trim() ||
+      form.value.name.trim().length > 50 ||
+      form.value.description.length > 500
+    ) {
       formError.value = '名称必填且不超过 50 字，简介不超过 500 字'
       return
     }
@@ -73,12 +91,17 @@ async function save() {
   formError.value = ''
   try {
     const fields = { name: form.value.name.trim(), description: form.value.description.trim() }
-    if (kind === 'create') await gameApi.create(fields)
-    else if (game && kind === 'edit') await gameApi.update(game.id, { ...fields, version: game.version })
-    else if (game && kind === 'status')
+    if (kind === 'create') {
+      await gameApi.create(fields)
+    } else if (game && kind === 'edit') {
+      await gameApi.update(game.id, { ...fields, version: game.version })
+    } else if (game && kind === 'status') {
       await gameApi.update(game.id, { status: game.status === 1 ? 0 : 1, version: game.version })
-    else if (game && kind === 'delete') await gameApi.remove(game.id, game.version)
-    else return
+    } else if (game && kind === 'delete') {
+      await gameApi.remove(game.id, game.version)
+    } else {
+      return
+    }
     modal.value = null
     toast('操作成功', 'success')
     await load()
@@ -91,7 +114,9 @@ async function save() {
   }
 }
 async function persistOrder(next: Game[], previous: Game[]) {
-  if (busy.value || loading.value) return
+  if (busy.value || loading.value) {
+    return
+  }
   busy.value = true
   sortNotice.value = '正在保存顺序…'
   games.value = next
@@ -99,11 +124,15 @@ async function persistOrder(next: Game[], previous: Game[]) {
   try {
     await gameApi.sort(next.map((g, i) => ({ id: g.id, sort_order: i + 1, version: g.version })))
     saved = true
-    if (!alive) return
+    if (!alive) {
+      return
+    }
     games.value = next.map((g, i) => ({ ...g, sort_order: i + 1, version: g.version + 1 }))
     sortNotice.value = '顺序已保存'
   } catch (e) {
-    if (!alive) return
+    if (!alive) {
+      return
+    }
     games.value = previous
     sortNotice.value = '保存失败，已恢复原顺序'
     toast(errorMessage(e, '排序失败，请重试'), 'error')
@@ -112,9 +141,13 @@ async function persistOrder(next: Game[], previous: Game[]) {
   if (alive) {
     try {
       const result = await adminApi.getAdminGames()
-      if (alive) games.value = result.data
+      if (alive) {
+        games.value = result.data
+      }
     } catch {
-      if (alive && !saved) error.value = '无法确认最新顺序，请刷新后重试'
+      if (alive && !saved) {
+        error.value = '无法确认最新顺序，请刷新后重试'
+      }
     } finally {
       busy.value = false
     }
@@ -127,8 +160,16 @@ async function persistOrder(next: Game[], previous: Game[]) {
     <div class="heading">
       <h2>游戏管理</h2>
       <div class="actions">
-        <button :disabled="loading || busy || sorting" @click="load">刷新</button>
-        <button class="primary" :disabled="loading || busy || sorting || !!error" @click="open('create')">
+        <button
+          :disabled="loading || busy || sorting"
+          @click="load"
+          >刷新</button
+        >
+        <button
+          class="primary"
+          :disabled="loading || busy || sorting || !!error"
+          @click="open('create')"
+        >
           新增游戏
         </button>
       </div>
@@ -141,7 +182,12 @@ async function persistOrder(next: Game[], previous: Game[]) {
       empty-text="暂无游戏，请新增"
       @retry="load"
     />
-    <div v-else :ref="setSortList" class="game-list" :class="{ 'is-sorting': sorting, 'is-settling': settling }">
+    <div
+      v-else
+      :ref="setSortList"
+      class="game-list"
+      :class="{ 'is-sorting': sorting, 'is-settling': settling }"
+    >
       <article
         v-for="(game, index) in games"
         :key="game.id"
@@ -159,26 +205,51 @@ async function persistOrder(next: Game[], previous: Game[]) {
           @keydown="keyboardSort($event, index)"
           @dragstart.prevent
         >
-          <svg width="18" height="24" viewBox="0 0 18 24" fill="currentColor" aria-hidden="true">
-            <circle v-for="n in 6" :key="n" :cx="n % 2 ? 6 : 12" :cy="5 + Math.floor((n - 1) / 2) * 7" r="1.6" />
+          <svg
+            width="18"
+            height="24"
+            viewBox="0 0 18 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle
+              v-for="n in 6"
+              :key="n"
+              :cx="n % 2 ? 6 : 12"
+              :cy="5 + Math.floor((n - 1) / 2) * 7"
+              r="1.6"
+            />
           </svg>
         </button>
         <div class="game-info">
           <div class="game-title">
             <span class="order-number">{{ String(index + 1).padStart(2, '0') }}</span>
             <h3 :title="game.name">{{ game.name }}</h3>
-            <span class="status" :class="{ inactive: game.status !== 1 }">{{
-              game.status === 1 ? '启用' : '停用'
-            }}</span>
+            <span
+              class="status"
+              :class="{ inactive: game.status !== 1 }"
+              >{{ game.status === 1 ? '启用' : '停用' }}</span
+            >
           </div>
-          <p class="description" :title="game.description || ''">{{ game.description || '暂无简介' }}</p>
+          <p
+            class="description"
+            :title="game.description || ''"
+            >{{ game.description || '暂无简介' }}</p
+          >
           <div class="footer">
             <span class="article-count">{{ game.post_count || 0 }} 篇文章</span>
             <div class="actions">
-              <button :disabled="busy || sorting" @click="open('status', game)">
+              <button
+                :disabled="busy || sorting"
+                @click="open('status', game)"
+              >
                 {{ game.status === 1 ? '停用' : '启用' }}
               </button>
-              <button :disabled="busy || sorting" @click="open('edit', game)">编辑</button>
+              <button
+                :disabled="busy || sorting"
+                @click="open('edit', game)"
+                >编辑</button
+              >
               <button
                 class="danger"
                 :disabled="busy || sorting || !!game.post_count"
@@ -192,8 +263,16 @@ async function persistOrder(next: Game[], previous: Game[]) {
         </div>
       </article>
     </div>
-    <p id="sort-instructions" class="hint sort-help">按住左侧手柄拖动排序，也可聚焦手柄后按 ↑ ↓ 调整。</p>
-    <p class="sort-notice" role="status">{{ sorting ? announcement : sortNotice }}</p>
+    <p
+      id="sort-instructions"
+      class="hint sort-help"
+      >按住左侧手柄拖动排序，也可聚焦手柄后按 ↑ ↓ 调整。</p
+    >
+    <p
+      class="sort-notice"
+      role="status"
+      >{{ sorting ? announcement : sortNotice }}</p
+    >
     <AppModal
       :open="Boolean(modal)"
       :title="
@@ -206,21 +285,52 @@ async function persistOrder(next: Game[], previous: Game[]) {
               : '修改游戏状态'
       "
       @close="close"
-    ><template v-if="modal">
-      <template v-if="modal === 'create' || modal === 'edit'">
-        <label>游戏名称<input v-model="form.name" maxlength="50" :disabled="busy" /></label>
-        <label>简介<textarea v-model="form.description" maxlength="500" rows="4" :disabled="busy" /></label>
-      </template>
-      <p v-else-if="modal === 'delete'">确定删除「{{ selected?.name }}」？此操作不可撤销。有文章关联时将禁止删除。</p>
-      <p v-else>
-        确定{{ selected?.status === 1 ? '停用' : '启用' }}「{{ selected?.name }}」？停用仅限制新增归属，不下架历史文章。
-      </p>
-      <p v-if="formError" class="danger" role="alert">{{ formError }}；若提示版本变化，请取消后重新打开。</p>
-      <div class="actions modal-actions">
-        <button :disabled="busy" @click="close">取消</button>
-        <button class="primary" :disabled="busy" @click="save">{{ busy ? '处理中…' : '确认' }}</button>
-      </div>
-    </template></AppModal>
+      ><template v-if="modal">
+        <template v-if="modal === 'create' || modal === 'edit'">
+          <label
+            >游戏名称<input
+              v-model="form.name"
+              maxlength="50"
+              :disabled="busy"
+          /></label>
+          <label
+            >简介<textarea
+              v-model="form.description"
+              maxlength="500"
+              rows="4"
+              :disabled="busy"
+            />
+          </label>
+        </template>
+        <p v-else-if="modal === 'delete'"
+          >确定删除「{{ selected?.name }}」？此操作不可撤销。有文章关联时将禁止删除。</p
+        >
+        <p v-else>
+          确定{{ selected?.status === 1 ? '停用' : '启用' }}「{{
+            selected?.name
+          }}」？停用仅限制新增归属，不下架历史文章。
+        </p>
+        <p
+          v-if="formError"
+          class="danger"
+          role="alert"
+          >{{ formError }}；若提示版本变化，请取消后重新打开。</p
+        >
+        <div class="actions modal-actions">
+          <button
+            :disabled="busy"
+            @click="close"
+            >取消</button
+          >
+          <button
+            class="primary"
+            :disabled="busy"
+            @click="save"
+            >{{ busy ? '处理中…' : '确认' }}</button
+          >
+        </div>
+      </template></AppModal
+    >
   </div>
 </template>
 

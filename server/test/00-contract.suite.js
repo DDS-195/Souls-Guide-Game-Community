@@ -36,10 +36,15 @@ function contractOperations() {
   const operations = new Set()
   for (const [routePath, item] of Object.entries(document.paths)) {
     const resolved = item.$ref
-      ? item.$ref.split('/').slice(1).reduce((value, key) => value[key], document)
+      ? item.$ref
+          .split('/')
+          .slice(1)
+          .reduce((value, key) => value[key], document)
       : item
     for (const method of ['get', 'post', 'put', 'delete']) {
-      if (resolved[method]) operations.add(`${method.toUpperCase()} ${routePath}`)
+      if (resolved[method]) {
+        operations.add(`${method.toUpperCase()} ${routePath}`)
+      }
     }
   }
   return operations

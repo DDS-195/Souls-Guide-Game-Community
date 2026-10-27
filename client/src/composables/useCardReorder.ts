@@ -28,12 +28,20 @@ export function useCardReorder<T extends { id: number }>(
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   function shift(index: number) {
-    if (!active.value) return 0
-    if (index === source) return offset.value
+    if (!active.value) {
+      return 0
+    }
+    if (index === source) {
+      return offset.value
+    }
     const gap = rects.length > 1 ? rects[1]!.top - rects[0]!.top - rects[0]!.height : 0
     const step = rects[source]!.height + gap
-    if (source < target.value && index > source && index <= target.value) return -step
-    if (source > target.value && index >= target.value && index < source) return step
+    if (source < target.value && index > source && index <= target.value) {
+      return -step
+    }
+    if (source > target.value && index >= target.value && index < source) {
+      return step
+    }
     return 0
   }
   function style(index: number) {
@@ -44,9 +52,16 @@ export function useCardReorder<T extends { id: number }>(
     const center = rects[source]!.top + rects[source]!.height / 2 + offset.value
     let next = source
     if (offset.value > 0) {
-      while (next + 1 < rects.length && center > rects[next + 1]!.top + rects[next + 1]!.height / 2) next++
+      while (
+        next + 1 < rects.length &&
+        center > rects[next + 1]!.top + rects[next + 1]!.height / 2
+      ) {
+        next++
+      }
     } else {
-      while (next > 0 && center < rects[next - 1]!.top + rects[next - 1]!.height / 2) next--
+      while (next > 0 && center < rects[next - 1]!.top + rects[next - 1]!.height / 2) {
+        next--
+      }
     }
     if (next !== target.value) {
       target.value = next
@@ -54,7 +69,9 @@ export function useCardReorder<T extends { id: number }>(
     }
   }
   function tick() {
-    if (!active.value || settling.value) return
+    if (!active.value || settling.value) {
+      return
+    }
     const edge = 72
     const speed =
       pointerY < edge
@@ -62,15 +79,21 @@ export function useCardReorder<T extends { id: number }>(
         : pointerY > window.innerHeight - edge
           ? Math.min(12, (pointerY - window.innerHeight + edge) / 6)
           : 0
-    if (speed && moved) window.scrollBy(0, speed)
+    if (speed && moved) {
+      window.scrollBy(0, speed)
+    }
     updatePosition()
     frame = requestAnimationFrame(tick)
   }
   function move(event: PointerEvent) {
-    if (event.pointerId !== pointerId || settling.value) return
+    if (event.pointerId !== pointerId || settling.value) {
+      return
+    }
     event.preventDefault()
     pointerY = event.clientY
-    if (Math.abs(pointerY - startY) > 4) moved = true
+    if (Math.abs(pointerY - startY) > 4) {
+      moved = true
+    }
     updatePosition()
   }
   function detach() {
@@ -81,7 +104,9 @@ export function useCardReorder<T extends { id: number }>(
     window.removeEventListener('keydown', escape)
     window.removeEventListener('blur', cancel)
     window.removeEventListener('resize', cancel)
-    if (handle?.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId)
+    if (handle?.hasPointerCapture(pointerId)) {
+      handle.releasePointerCapture(pointerId)
+    }
     handle = null
   }
   function reset() {
@@ -91,18 +116,27 @@ export function useCardReorder<T extends { id: number }>(
     settling.value = false
   }
   function finish(cancelled: boolean) {
-    if (!active.value || settling.value) return
+    if (!active.value || settling.value) {
+      return
+    }
     detach()
     settling.value = true
     const destination = cancelled ? source : target.value
-    if (cancelled) target.value = source
+    if (cancelled) {
+      target.value = source
+    }
     offset.value =
       destination > source
-        ? rects[destination]!.top + rects[destination]!.height - rects[source]!.top - rects[source]!.height
+        ? rects[destination]!.top +
+          rects[destination]!.height -
+          rects[source]!.top -
+          rects[source]!.height
         : rects[destination]!.top - rects[source]!.top
     timer = setTimeout(
       () => {
-        if (!alive) return
+        if (!alive) {
+          return
+        }
         const previous = before
         reset()
         if (cancelled || source === destination) {
@@ -118,7 +152,9 @@ export function useCardReorder<T extends { id: number }>(
     )
   }
   function up(event: PointerEvent) {
-    if (event.pointerId === pointerId) finish(false)
+    if (event.pointerId === pointerId) {
+      finish(false)
+    }
   }
   function cancel() {
     finish(true)
@@ -130,12 +166,18 @@ export function useCardReorder<T extends { id: number }>(
     }
   }
   function start(event: PointerEvent, id: number) {
-    if (blocked() || active.value || !event.isPrimary || event.button !== 0) return
+    if (blocked() || active.value || !event.isPrimary || event.button !== 0) {
+      return
+    }
     const nodes = list.value?.querySelectorAll<HTMLElement>('[data-sort-card]')
-    if (!nodes?.length) return
+    if (!nodes?.length) {
+      return
+    }
     before = [...items.value]
     source = before.findIndex((item) => item.id === id)
-    if (source < 0 || nodes.length !== before.length) return
+    if (source < 0 || nodes.length !== before.length) {
+      return
+    }
     rects = Array.from(nodes, (node) => {
       const rect = node.getBoundingClientRect()
       return { top: rect.top, height: rect.height }
@@ -160,11 +202,17 @@ export function useCardReorder<T extends { id: number }>(
     frame = requestAnimationFrame(tick)
   }
   function keyboard(event: KeyboardEvent, index: number) {
-    if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return
+    if (!['ArrowUp', 'ArrowDown'].includes(event.key)) {
+      return
+    }
     event.preventDefault()
-    if (blocked() || active.value) return
+    if (blocked() || active.value) {
+      return
+    }
     const destination = index + (event.key === 'ArrowUp' ? -1 : 1)
-    if (destination < 0 || destination >= items.value.length) return
+    if (destination < 0 || destination >= items.value.length) {
+      return
+    }
     const previous = [...items.value]
     const next = [...previous]
     const [item] = next.splice(index, 1)

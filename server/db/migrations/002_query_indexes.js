@@ -2,7 +2,7 @@ async function hasIndex(db, table, indexName) {
   const [rows] = await db.execute(
     `SELECT 1 FROM information_schema.STATISTICS
      WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND INDEX_NAME=? LIMIT 1`,
-    [table, indexName]
+    [table, indexName],
   )
   return rows.length > 0
 }
@@ -18,7 +18,12 @@ async function up(db) {
   await addIndex(db, 'posts', 'idx_posts_game_status_created', '`game_id`, `status`, `created_at`')
   await addIndex(db, 'posts', 'idx_posts_user_status_created', '`user_id`, `status`, `created_at`')
   await addIndex(db, 'comments', 'idx_comments_post_created', '`post_id`, `created_at`')
-  await addIndex(db, 'notifications', 'idx_notifications_receiver_read_created', '`receiver_id`, `is_read`, `created_at`')
+  await addIndex(
+    db,
+    'notifications',
+    'idx_notifications_receiver_read_created',
+    '`receiver_id`, `is_read`, `created_at`',
+  )
   await addIndex(db, 'favorites', 'idx_favorites_user_created', '`user_id`, `created_at`')
   await addIndex(db, 'follows', 'idx_follows_following_created', '`following_id`, `created_at`')
 

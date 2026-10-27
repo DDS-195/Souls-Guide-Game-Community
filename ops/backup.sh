@@ -13,7 +13,10 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
 
 case "$RETENTION_DAYS" in
-  ''|*[!0-9]*) echo "BACKUP_RETENTION_DAYS must be a non-negative integer" >&2; exit 2 ;;
+  ''|*[!0-9]*)
+    echo "BACKUP_RETENTION_DAYS must be a non-negative integer" >&2
+    exit 2
+    ;;
 esac
 
 mkdir -p "$BACKUP_ROOT"
@@ -31,13 +34,18 @@ if [ -e "$TARGET" ] || [ -e "$TARGET_TMP" ]; then
 fi
 
 LOCK="$BACKUP_ROOT_ABS/.backup-lock"
-mkdir "$LOCK" || { echo 'Another backup is running (or stale lock requires inspection)' >&2; exit 4; }
+mkdir "$LOCK" || {
+  echo 'Another backup is running (or stale lock requires inspection)' >&2
+  exit 4
+}
 mkdir "$TARGET_TMP"
 STOPPED=0
 cleanup() {
   code=$?
   trap - EXIT
-  if [ "$STOPPED" = 1 ]; then docker compose start server nginx || code=1; fi
+  if [ "$STOPPED" = 1 ]; then
+    docker compose start server nginx || code=1
+  fi
   rm -rf -- "$TARGET_TMP"
   rmdir "$LOCK"
   exit "$code"
@@ -45,8 +53,14 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 # 停止应用写入与后台清理后再复制数据库和文件；不允许外部程序同时写库/卷。
-docker compose ps --status running --services | grep -qx server || { echo 'server must be running before backup' >&2; exit 5; }
-docker compose ps --status running --services | grep -qx nginx || { echo 'nginx must be running before backup' >&2; exit 5; }
+docker compose ps --status running --services | grep -qx server || {
+  echo 'server must be running before backup' >&2
+  exit 5
+}
+docker compose ps --status running --services | grep -qx nginx || {
+  echo 'nginx must be running before backup' >&2
+  exit 5
+}
 STOPPED=1
 docker compose stop nginx server
 
@@ -56,11 +70,13 @@ gzip "$TARGET_TMP/database.sql"
 docker compose run --rm --no-deps -T server tar -C /app/uploads -czf - . > "$TARGET_TMP/uploads.tar.gz"
 gzip -t "$TARGET_TMP/database.sql.gz"
 tar -tzf "$TARGET_TMP/uploads.tar.gz" >/dev/null
-# Keep recovery configuration private with the backup (umask 077 above).
+# 恢复配置可能含密钥；沿用上方 umask 077，不把备份当作公开下载资源。
 cp .env "$TARGET_TMP/environment.env"
 cp docker-compose.yml "$TARGET_TMP/docker-compose.yml"
 for config in docker-compose.prod.yml docker-compose.prod-http.yml; do
-  if [ -f "$config" ]; then cp "$config" "$TARGET_TMP/$config"; fi
+  if [ -f "$config" ]; then
+    cp "$config" "$TARGET_TMP/$config"
+  fi
 done
 (cd "$TARGET_TMP" && sha256sum database.sql.gz uploads.tar.gz > SHA256SUMS)
 printf '%s\n' "$STAMP" > "$TARGET_TMP/backup-id.txt"
@@ -70,7 +86,10 @@ STOPPED=0
 attempt=0
 until docker compose exec -T server node -e "require('http').get('http://127.0.0.1:3000/health/ready',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"; do
   attempt=$((attempt + 1))
-  [ "$attempt" -lt 15 ] || { echo 'Backend did not recover after backup' >&2; exit 6; }
+  [ "$attempt" -lt 15 ] || {
+    echo 'Backend did not recover after backup' >&2
+    exit 6
+  }
   sleep 2
 done
 attempt=0

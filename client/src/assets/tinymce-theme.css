@@ -256,7 +256,16 @@
 
 /* 不依赖 UA 的窄屏工具栏与输入字号：桌面缩窗和手机都可用，避免 iOS 聚焦自动放大。 */
 @media (max-width: 767px) {
-  .tox .tox-tbtn { min-width: 40px; min-height: 40px; }
-  .tox .tox-textfield, .tox .tox-textarea, .tox .tox-selectfield select { font-size: 16px; }
-  .tox.tox-tinymce:not(.tox-fullscreen) { height: 400px !important; }
+  .tox .tox-tbtn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .tox .tox-textfield,
+  .tox .tox-textarea,
+  .tox .tox-selectfield select {
+    font-size: 16px;
+  }
+  .tox.tox-tinymce:not(.tox-fullscreen) {
+    height: 400px !important;
+  }
 }

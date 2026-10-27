@@ -10,10 +10,14 @@ const form = ref({ username: '', password: '', confirmPassword: '' })
 const loading = ref(false)
 const errMsg = ref('')
 let alive = true
-onBeforeUnmount(() => { alive = false })
+onBeforeUnmount(() => {
+  alive = false
+})
 
 async function handleRegister() {
-  if (loading.value || !alive) return
+  if (loading.value || !alive) {
+    return
+  }
   errMsg.value = ''
   if (!form.value.username) {
     errMsg.value = '请输入用户名'
@@ -31,6 +35,10 @@ async function handleRegister() {
     errMsg.value = '密码至少6位'
     return
   }
+  if (new TextEncoder().encode(form.value.password).length > 72) {
+    errMsg.value = '密码不能超过 72 字节（中文通常占 3 字节）'
+    return
+  }
   if (form.value.password !== form.value.confirmPassword) {
     errMsg.value = '两次密码不一致'
     return
@@ -41,11 +49,17 @@ async function handleRegister() {
   try {
     await userApi.register({ username: form.value.username, password: form.value.password })
     // 透传 redirect：注册成功后登录，登录页继续消费回跳（守卫拦截链不断裂）
-    if (alive) await router.push({ path: '/login', query })
+    if (alive) {
+      await router.push({ path: '/login', query })
+    }
   } catch (error: unknown) {
-    if (alive) errMsg.value = errorMessage(error, '注册失败')
+    if (alive) {
+      errMsg.value = errorMessage(error, '注册失败')
+    }
   } finally {
-    if (alive) loading.value = false
+    if (alive) {
+      loading.value = false
+    }
   }
 }
 </script>
@@ -56,11 +70,31 @@ async function handleRegister() {
       <h1 class="auth-logo"><router-link to="/">🔥 SoulsGuide</router-link></h1>
       <p class="auth-sub">创建你的猎人笔记</p>
 
-      <form class="auth-form" @submit.prevent="handleRegister">
-        <label class="auth-label" for="register-username">用户名</label>
-        <input id="register-username" v-model="form.username" name="username" autocomplete="username" :disabled="loading" maxlength="50" class="auth-input" placeholder="2~50个字符" />
+      <form
+        class="auth-form"
+        @submit.prevent="handleRegister"
+      >
+        <label
+          class="auth-label"
+          for="register-username"
+          >用户名</label
+        >
+        <input
+          id="register-username"
+          v-model="form.username"
+          name="username"
+          autocomplete="username"
+          :disabled="loading"
+          maxlength="50"
+          class="auth-input"
+          placeholder="2~50个字符"
+        />
 
-        <label class="auth-label" for="register-password">密码</label>
+        <label
+          class="auth-label"
+          for="register-password"
+          >密码</label
+        >
         <input
           id="register-password"
           v-model="form.password"
@@ -72,7 +106,11 @@ async function handleRegister() {
           placeholder="至少6位"
         />
 
-        <label class="auth-label" for="register-confirm">确认密码</label>
+        <label
+          class="auth-label"
+          for="register-confirm"
+          >确认密码</label
+        >
         <input
           id="register-confirm"
           v-model="form.confirmPassword"
@@ -84,9 +122,18 @@ async function handleRegister() {
           placeholder="再次输入密码"
         />
 
-        <p v-if="errMsg" class="auth-error" role="alert">{{ errMsg }}</p>
+        <p
+          v-if="errMsg"
+          class="auth-error"
+          role="alert"
+          >{{ errMsg }}</p
+        >
 
-        <button type="submit" class="auth-btn" :disabled="loading">
+        <button
+          type="submit"
+          class="auth-btn"
+          :disabled="loading"
+        >
           {{ loading ? '注册中...' : '注 册' }}
         </button>
       </form>

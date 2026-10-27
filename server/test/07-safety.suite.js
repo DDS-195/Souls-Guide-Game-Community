@@ -5,7 +5,7 @@ module.exports = async function safetySuite() {
   console.log('\n[07] 安全与边界')
   const { test, http, mkUser, mkPost, makeToken, adminToken, pool, SEQ } = H
   let adminTok = ''
-  await adminToken().then(t => adminTok = t)
+  await adminToken().then((t) => (adminTok = t))
 
   await test('坏 JSON → 400 信封（P1-4 修复：原 500）', async () => {
     const r = await http('POST', '/users/login', { raw: '{bad json' })
@@ -13,7 +13,9 @@ module.exports = async function safetySuite() {
     H.assert.equal(r.data.code, 400)
   })
   await test('body 超 1MB → 413 信封（P1-4 修复）', async () => {
-    const r = await http('POST', '/users/login', { raw: JSON.stringify({ username: 'a', password: 'x'.repeat(1024 * 1024 + 10) }) })
+    const r = await http('POST', '/users/login', {
+      raw: JSON.stringify({ username: 'a', password: 'x'.repeat(1024 * 1024 + 10) }),
+    })
     H.assert.equal(r.status, 413)
     H.assert.equal(r.data.code, 413)
   })
@@ -38,22 +40,49 @@ module.exports = async function safetySuite() {
     await pool.execute('DELETE FROM users WHERE id=?', [uid])
     H.assert.equal((await http('GET', '/users/me', { token: tok })).status, 401)
     const idx = H.created.users.indexOf(uid)
-    if (idx >= 0) H.created.users.splice(idx, 1)
+    if (idx >= 0) {
+      H.created.users.splice(idx, 1)
+    }
   })
   await test('角色实时生效：审批通过后旧 token 直接可用创作接口（P2-3 修复）', async () => {
     const uid = await mkUser('srole')
     const oldTok = makeToken(uid, 'srole', 'user') // 旧角色 user 的 token
     // 审批前：403
-    H.assert.equal((await http('POST', '/posts', { token: oldTok, body: { title: 'x', content: '<p>x</p>', game_id: 1, category: 'BOSS攻略' } })).status, 403)
+    H.assert.equal(
+      (
+        await http('POST', '/posts', {
+          token: oldTok,
+          body: { title: 'x', content: '<p>x</p>', game_id: 1, category: 'BOSS攻略' },
+        })
+      ).status,
+      403,
+    )
     // 模拟申请 → admin 审批通过
-    const application = await http('POST', '/users/apply-creator', { token: oldTok, body: { reason: '申请创作' } })
-    H.assert.equal((await http('PUT', `/admin/applications/${uid}/approve`, { token: adminTok, body: { application_id: application.data.data.id } })).status, 200)
+    const application = await http('POST', '/users/apply-creator', {
+      token: oldTok,
+      body: { reason: '申请创作' },
+    })
+    H.assert.equal(
+      (
+        await http('PUT', `/admin/applications/${uid}/approve`, {
+          token: adminTok,
+          body: { application_id: application.data.data.id },
+        })
+      ).status,
+      200,
+    )
     // 审批后：同一旧 token 直接 200（auth 查库覆盖 token role，无需重新登录）
-    const r = await http('POST', '/posts', { token: oldTok, body: { title: `实时角色_${SEQ}`, content: '<p>x</p>', game_id: 1, category: 'BOSS攻略' } })
+    const r = await http('POST', '/posts', {
+      token: oldTok,
+      body: { title: `实时角色_${SEQ}`, content: '<p>x</p>', game_id: 1, category: 'BOSS攻略' },
+    })
     H.assert.equal(r.status, 200)
     H.created.posts.push(r.data.data.id)
     // 审批产生的审计记录手动清理（审计表无级联）
-    await pool.execute('DELETE FROM operation_logs WHERE target_type=? AND target_id=?', ['user', uid])
+    await pool.execute('DELETE FROM operation_logs WHERE target_type=? AND target_id=?', [
+      'user',
+      uid,
+    ])
   })
   await test('封禁用户的 token → 403（auth 查库校验）', async () => {
     const uid = await mkUser('sbanned')
@@ -68,7 +97,9 @@ module.exports = async function safetySuite() {
   await test('登录暴力尝试 → 429 限流生效（P2-7）', async () => {
     let limited = false
     for (let i = 0; i < 30; i++) {
-      const r = await http('POST', '/users/login', { body: { username: 'admin', password: 'wrong-' + i } })
+      const r = await http('POST', '/users/login', {
+        body: { username: 'admin', password: 'wrong-' + i },
+      })
       if (r.status === 429) {
         H.assert.equal(r.data.code, 429)
         limited = true

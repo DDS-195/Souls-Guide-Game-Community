@@ -13,6 +13,8 @@
     "dev": "node --watch server.js",
     "db:migrate": "node scripts/migrate.js",
     "test": "node test/run-all.js",
+    "test:unit": "node --test test/*.test.cjs",
+    "test:query-plans": "node test/feed-index-plan.cjs",
     "cleanup:assets": "node -e \"require('dotenv').config(); require('./src/services/cleanupService').cleanupExpiredAssets({limit:500}).then(n=>{console.log('cleaned',n);process.exit(0)}).catch(e=>{console.error(e);process.exit(1)})\""
   },
   "dependencies": {

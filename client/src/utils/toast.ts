@@ -37,20 +37,35 @@ export function toast(message: string, type: 'info' | 'success' | 'error' = 'inf
   clearTimeout(hideTimer)
   clearTimeout(removeTimer)
   el.style.opacity = '1'
-  el.style.borderColor = type === 'success' ? 'var(--green)' : type === 'error' ? 'var(--red)' : 'var(--border-subtle)'
+  el.style.borderColor =
+    type === 'success' ? 'var(--green)' : type === 'error' ? 'var(--red)' : 'var(--border-subtle)'
   el.textContent = message
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  el.getAnimations().forEach(animation => animation.cancel())
-  if (!reduced) el.animate([
-    { opacity: 0, transform: 'translate(-50%, 8px) scale(.98)' },
-    { opacity: 1, transform: 'translate(-50%, 0) scale(1)' },
-  ], { duration: 200, easing: 'cubic-bezier(.2,.7,.3,1)' })
+  el.getAnimations().forEach((animation) => animation.cancel())
+  if (!reduced) {
+    el.animate(
+      [
+        { opacity: 0, transform: 'translate(-50%, 8px) scale(.98)' },
+        { opacity: 1, transform: 'translate(-50%, 0) scale(1)' },
+      ],
+      { duration: 200, easing: 'cubic-bezier(.2,.7,.3,1)' },
+    )
+  }
   hideTimer = setTimeout(() => {
-    if (!el) return
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([
-      { opacity: 1, transform: 'translate(-50%, 0)' }, { opacity: 0, transform: 'translate(-50%, 4px)' },
-    ], { duration: 150, fill: 'forwards' })
-    else el.style.opacity = '0'
+    if (!el) {
+      return
+    }
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.animate(
+        [
+          { opacity: 1, transform: 'translate(-50%, 0)' },
+          { opacity: 0, transform: 'translate(-50%, 4px)' },
+        ],
+        { duration: 150, fill: 'forwards' },
+      )
+    } else {
+      el.style.opacity = '0'
+    }
   }, 3000)
   removeTimer = setTimeout(() => {
     el?.remove()

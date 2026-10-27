@@ -19,7 +19,9 @@ export function usePagination(pageSize = 10) {
 
   /** 翻页：越界/同页点击直接忽略，合法则更新 page 并返回 true（调用方据此触发 load） */
   function go(p: number): boolean {
-    if (p < 1 || p > pageCount.value || p === page.value) return false
+    if (p < 1 || p > pageCount.value || p === page.value) {
+      return false
+    }
     page.value = p
     return true
   }

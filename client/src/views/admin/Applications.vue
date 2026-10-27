@@ -31,7 +31,9 @@ async function load() {
   error.value = ''
   try {
     const r = await adminApi.getApplications({ page: page.value, pageSize, status: tab.value })
-    if (current !== requestId) return
+    if (current !== requestId) {
+      return
+    }
     list.value = r.data.list || []
     total.value = r.data.total || 0
     if (page.value > Math.max(1, pageCount.value)) {
@@ -39,16 +41,22 @@ async function load() {
       return load()
     }
   } catch (requestError: unknown) {
-    if (current === requestId) error.value = errorMessage(requestError, '加载失败，请重试')
+    if (current === requestId) {
+      error.value = errorMessage(requestError, '加载失败，请重试')
+    }
   } finally {
-    if (current === requestId) loading.value = false
+    if (current === requestId) {
+      loading.value = false
+    }
   }
 }
 
 onMounted(load)
 
 function goPage(p: number) {
-  if (go(p)) load()
+  if (go(p)) {
+    load()
+  }
 }
 
 function switchTab(value: 'pending' | 'processed') {
@@ -64,7 +72,9 @@ function openDecision(u: CreatorApplication, value: 'approved' | 'rejected') {
 }
 async function confirmDecision() {
   const u = selected.value
-  if (!u || saving.value) return
+  if (!u || saving.value) {
+    return
+  }
   if (decision.value === 'rejected' && (!reason.value.trim() || reason.value.trim().length > 500)) {
     decisionError.value = '请填写 1–500 字的驳回原因'
     return
@@ -72,8 +82,11 @@ async function confirmDecision() {
   saving.value = true
   decisionError.value = ''
   try {
-    if (decision.value === 'approved') await adminApi.approveApplication(u.user_id, u.id)
-    else await adminApi.rejectApplication(u.user_id, u.id, reason.value.trim())
+    if (decision.value === 'approved') {
+      await adminApi.approveApplication(u.user_id, u.id)
+    } else {
+      await adminApi.rejectApplication(u.user_id, u.id, reason.value.trim())
+    }
     toast('申请已处理', 'success')
     selected.value = null
   } catch (error: unknown) {
@@ -87,19 +100,42 @@ async function confirmDecision() {
 </script>
 
 <template>
-  <div style="max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; color: var(--text-primary)">
+  <div
+    style="max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; color: var(--text-primary)"
+  >
     <!-- 头部 -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px">
+    <div
+      style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      "
+    >
       <div style="display: flex; align-items: center; gap: 10px">
         <h2 style="font-family: Cinzel, serif; color: var(--amber)">创作者申请</h2>
-        <span v-if="!loading && !error" class="badge">{{ total }} 条{{ tab === 'pending' ? '待审' : '已处理' }}</span>
+        <span
+          v-if="!loading && !error"
+          class="badge"
+          >{{ total }} 条{{ tab === 'pending' ? '待审' : '已处理' }}</span
+        >
       </div>
-      <button class="refresh-btn" :disabled="loading || saving" @click="load">↻ 刷新</button>
+      <button
+        class="refresh-btn"
+        :disabled="loading || saving"
+        @click="load"
+        >↻ 刷新</button
+      >
     </div>
 
     <!-- 加载/错误/空态（AppEmpty 统一三件套） -->
     <div class="tabs">
-      <button class="refresh-btn" :aria-pressed="tab === 'pending'" :disabled="saving" @click="switchTab('pending')">
+      <button
+        class="refresh-btn"
+        :aria-pressed="tab === 'pending'"
+        :disabled="saving"
+        @click="switchTab('pending')"
+      >
         待审核
       </button>
       <button
@@ -122,37 +158,70 @@ async function confirmDecision() {
 
     <!-- 申请列表 -->
     <template v-if="!loading && !error && list.length">
-      <div v-for="u in list" :key="u.id" class="app-card">
+      <div
+        v-for="u in list"
+        :key="u.id"
+        class="app-card"
+      >
         <!-- 头像：点击跳转个人主页核实资料（UserAvatar 统一头像+兜底） -->
-        <router-link :to="`/user/${u.user_id}`" class="avatar-link">
-          <UserAvatar :src="u.avatar" :name="u.nickname || u.username || '?'" :size="46" />
+        <router-link
+          :to="`/user/${u.user_id}`"
+          class="avatar-link"
+        >
+          <UserAvatar
+            :src="u.avatar"
+            :name="u.nickname || u.username || '?'"
+            :size="46"
+          />
         </router-link>
         <div style="flex: 1; min-width: 0">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-            <router-link :to="`/user/${u.user_id}`" class="user-name">{{ u.nickname || u.username }}</router-link>
+            <router-link
+              :to="`/user/${u.user_id}`"
+              class="user-name"
+              >{{ u.nickname || u.username }}</router-link
+            >
             <span style="font-size: 0.72rem; color: var(--text-muted)">@{{ u.username }}</span>
             <span style="font-size: 0.72rem; color: var(--text-muted)"
               >申请 #{{ u.id }} ·
               {{
-                u.submitted_at ? '提交于 ' + u.submitted_at.replace('T', ' ').slice(0, 16) : '历史申请，时间未记录'
+                u.submitted_at
+                  ? '提交于 ' + u.submitted_at.replace('T', ' ').slice(0, 16)
+                  : '历史申请，时间未记录'
               }}</span
             >
-            <span v-if="u.user_status !== 1" class="banned">账号已封禁</span>
+            <span
+              v-if="u.user_status !== 1"
+              class="banned"
+              >账号已封禁</span
+            >
           </div>
           <div class="reason-title">申请理由</div>
           <div class="reason-text">{{ u.reason || '历史申请未填写理由' }}</div>
           <template v-if="u.status !== 'pending'">
             <p>
-              {{ u.status === 'approved' ? '已通过' : '已驳回' }} · {{ u.reviewer_username || '历史审核人未记录' }} ·
+              {{ u.status === 'approved' ? '已通过' : '已驳回' }} ·
+              {{ u.reviewer_username || '历史审核人未记录' }} ·
               {{ u.reviewed_at?.replace('T', ' ').slice(0, 16) || '审核时间未记录' }}
             </p>
-            <p v-if="u.status === 'rejected'" class="reason-text">
+            <p
+              v-if="u.status === 'rejected'"
+              class="reason-text"
+            >
               驳回原因：{{ u.reject_reason || '历史记录未保存原因' }}
             </p>
           </template>
         </div>
-        <div v-if="u.status === 'pending'" class="actions">
-          <button class="action-btn danger" :disabled="saving" @click="openDecision(u, 'rejected')">驳回</button>
+        <div
+          v-if="u.status === 'pending'"
+          class="actions"
+        >
+          <button
+            class="action-btn danger"
+            :disabled="saving"
+            @click="openDecision(u, 'rejected')"
+            >驳回</button
+          >
           <button
             class="action-btn primary"
             :disabled="saving || u.user_status !== 1"
@@ -164,37 +233,52 @@ async function confirmDecision() {
       </div>
 
       <!-- 分页（AppPagination 统一控件） -->
-      <AppPagination :page="page" :page-count="pageCount" @change="goPage" />
+      <AppPagination
+        :page="page"
+        :page-count="pageCount"
+        @change="goPage"
+      />
     </template>
     <AppModal
       :open="Boolean(selected)"
       :title="decision === 'approved' ? '通过创作者申请' : '驳回创作者申请'"
       @close="!saving && (selected = null)"
-    ><template v-if="selected">
-      <p>申请 #{{ selected.id }} · {{ selected.nickname || selected.username }}</p>
-      <p v-if="decision === 'approved'">确认授予该用户创作者权限？</p>
-      <textarea
-        v-else
-        v-model="reason"
-        maxlength="500"
-        rows="4"
-        aria-label="驳回原因"
-        placeholder="请说明需要改进的内容（必填，≤500 字）"
-        :disabled="saving"
-      />
-      <p v-if="decisionError" role="alert" class="banned">{{ decisionError }}</p>
-      <div class="actions">
-        <button class="refresh-btn" :disabled="saving" @click="selected = null">取消</button>
-        <button
-          class="action-btn"
-          :class="decision === 'approved' ? 'primary' : 'danger'"
+      ><template v-if="selected">
+        <p>申请 #{{ selected.id }} · {{ selected.nickname || selected.username }}</p>
+        <p v-if="decision === 'approved'">确认授予该用户创作者权限？</p>
+        <textarea
+          v-else
+          v-model="reason"
+          maxlength="500"
+          rows="4"
+          aria-label="驳回原因"
+          placeholder="请说明需要改进的内容（必填，≤500 字）"
           :disabled="saving"
-          @click="confirmDecision"
+        />
+        <p
+          v-if="decisionError"
+          role="alert"
+          class="banned"
+          >{{ decisionError }}</p
         >
-          {{ saving ? '处理中…' : '确认' }}
-        </button>
-      </div>
-    </template></AppModal>
+        <div class="actions">
+          <button
+            class="refresh-btn"
+            :disabled="saving"
+            @click="selected = null"
+            >取消</button
+          >
+          <button
+            class="action-btn"
+            :class="decision === 'approved' ? 'primary' : 'danger'"
+            :disabled="saving"
+            @click="confirmDecision"
+          >
+            {{ saving ? '处理中…' : '确认' }}
+          </button>
+        </div>
+      </template></AppModal
+    >
   </div>
 </template>
 

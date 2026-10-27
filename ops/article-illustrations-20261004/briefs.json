@@ -1,38 +1,218 @@
 [
-  {"id":1,"scene":"Elden Ring, Limgrave Gatefront Ruins in daylight. An armored Tarnished crouches outside a broken low stone wall, carefully watching a camp of Godrick soldiers, tents and a road-side map stone pillar. Clear view of the perimeter and safe retreat path, distant golden Erdtree light. This illustrates scouting the camp before picking up the map, not fighting the Tree Sentinel.","alt":"褪色者在关卡前废墟外围观察士兵与地图石碑","caption":"先看清营地外围和退路，再考虑进去拿地图。"},
-  {"id":2,"scene":"Elden Ring guard-counter practice against one Godrick soldier on a Limgrave road. Side-on close combat composition: a Tarnished plants a medium round shield and blocks an enemy sword, own sword held back ready but not yet swinging; the soldier is still poised for a follow-up. Clear physical shield contact and stable stance, no crowd. Illustrate waiting for the end of a combo rather than countering the first strike.","alt":"褪色者举盾接住士兵攻击，留意对方后续动作","caption":"防住这一刀以后，先确认连段有没有结束。"},
-  {"id":3,"scene":"Elden Ring spirit-ash summoning concept. A cloaked Tarnished in a safe pause near a ruined stone arch raises a small spirit calling bell, soft blue spectral wolves materialize nearby, a pale monument and the distant gold Erdtree in background. Open space around the caster, calm readable scene. Illustrate choosing a permitted area and enough casting space, no fabricated HUD or status icons.","alt":"褪色者在开阔的遗迹附近摇响召魂铃，身旁出现灵体","caption":"先确认召唤条件，再给召唤动作留出距离和时间。"},
-  {"id":4,"scene":"Sekiro: Shadows Die Twice training at the Dilapidated Temple. Wolf with orange shinobi coat and prosthetic left arm practices a deliberate katana deflection with Hanbei the Undying in a quiet weathered temple courtyard. Two blades make one clear contact with warm sparks, both bodies and feet readable, autumn leaves, stone Buddha and old wooden eaves. An intimate training scene rather than a boss spectacle.","alt":"狼在破旧寺院与半兵卫练习弹开，刀刃交接处迸出火花","caption":"先在练习里认清格挡与弹开的反馈，再追连续成功。"},
-  {"id":5,"scene":"Sekiro Mikiri Counter against a lone Ashina spearman. Wolf in worn orange coat steps on and pins the thrusting spear shaft with his front foot, katana in hand, the spearman has extended the spear in a clearly straight thrust. Side view makes the foot on the shaft and weapon direction unmistakable; Japanese training yard, no sweep, no grabbing, no gore. Moment illustrates recognizing thrust before applying Mikiri.","alt":"狼踩住直线刺来的长枪，示意识破应对突刺","caption":"先看清是突刺，识破才有明确的目标。"},
-  {"id":6,"scene":"Dark Souls III cautious boss duel. A weathered knight holding a longsword pulls back into a defensive stance after one short strike, with a clear open retreat space, while Iudex Gundyr with towering armor and long halberd finishes a sweeping motion in the Cemetery of Ash stone arena. Ashen cold sky and small ember glow, readable distance between opponents. Illustrate stopping attacks early enough to dodge, no health bars.","alt":"灰烬在古达收招后保持距离，为下一次翻滚留下空间","caption":"这轮少补一下，给撤退和下一次应对留余量。"},
-  {"id":7,"scene":"Dark Souls III weapon practice, not a hero pose. A knight in a safe ruined stone courtyard tests a heavy greatsword swing, an ordinary straight sword lies on a bench nearby, stone arch corridor shows the limited space. Full body, natural two-hand grip, clearly weighted weapon and controlled finishing posture. Firelink-like dim ember atmosphere. Illustrate comparing reach and recovery before committing upgrade materials.","alt":"灰烬在安全场地试用大剑，比较距离与收招","caption":"先把最基础的一下试顺，再决定材料往哪把武器投。"},
-  {"id":8,"scene":"Dark Souls I interconnected architecture. A lone Chosen Undead stands in a medieval stone elevator cage under the Undead Parish church, looking through the opening toward the familiar ruined Firelink Shrine lower courtyard. Elevated cutaway-like perspective with coherent medieval stone architecture and a recognizable elevator connection, warm distant bonfire, no exact map or invented numbered route. Focus on remembering both ends of a shortcut.","alt":"不死人在教堂电梯口回望通向传火祭祀场的连接","caption":"电梯两头都认一遍，捷径才算真的记住。"},
-  {"id":9,"scene":"Demon's Souls PS5 remake mood, a translucent blue soul-form armored traveler in an early Boletarian stone battlement pauses to inspect a simple clinging ring in their gauntleted hand. The blue spectral body is distinct but dignified, ruined castle passage, subtle Nexus-like ethereal light. Quiet equipment preparation, not an exact inventory screenshot and no numerical health claims.","alt":"灵魂形态的旅行者在柏雷塔尼亚城墙旁查看戒指","caption":"灵魂形态先整理装备与路线，不必为了血条好看急着恢复肉身。"},
-  {"id":10,"scene":"Bloodborne restraint in Central Yharnam. A hunter in worn leather coat with folded saw cleaver withdraws one step after a short counterattack, while a hulking townsfolk enemy is still lifting its weapon, a second silhouette at a distance. Rain-dark Victorian cobblestones and iron fences, cold gaslamp glow, subtle red embers near hunter sleeve without wounds or gore. Illustrate checking whether the enemy combo ended before chasing rally recovery.","alt":"猎人在亚楠街头停步观察前方，身旁留有可撤退的空间","caption":"想夺回血量，也得先看对方这一套有没有打完。"},
-  {"id":11,"scene":"Bloodborne saw cleaver transformation study as an original painterly still-life. The same worn articulated serrated saw cleaver is shown in its compact folded configuration and extended long configuration, arranged naturally on a hunter workshop wooden bench, hinge and handle construction readable. Leather gloves, brass oil lamp and weathered stone workshop background. No labels, no stat screen, no sword substitute. Focus on the mechanical distinction between reach and compact action.","alt":"猎人工坊中收起与展开的锯肉刀形态对照","caption":"先分别试两种形态的距离与收招，再加入变形衔接。"},
-  {"id":12,"scene":"Nioh 2 Ki Pulse practice. A dark Sengoku samurai in weathered armor completes a brief katana attack in a quiet shrine courtyard, gathering a restrained ring of pale blue Ki particles around the torso and blade, posture returns to readiness. A lone yokai silhouette farther away leaves a visible pause, not a magical huge explosion. Clear physical feet and katana grip, red torii and damp stone. Illustrate short attack, resource recovery, then decide next action.","alt":"武士短攻后收束蓝色光粒，重新回到能防守的姿态","caption":"残心把余量接回来，再决定这轮要进攻还是应对。"},
-  {"id":13,"scene":"Dark Souls II Forest of Fallen Giants tactical pull. A weathered armored traveler backs through a ruined stone doorway into already cleared ground, drawing one hollow infantry enemy away; other hollows and an archer remain far behind on mossy battlements. Readable one-on-one foreground and distant group, fallen giant tree roots, muted autumn forest light. No chaotic group fight, no exact map. Show separating an ambush before fighting.","alt":"不死人把一名敌人引回清过的石门前，远处仍有其他敌人","caption":"先把围殴拆成一对一，退路尽量选自己清过的地方。"},
-  {"id":14,"scene":"Lies of P guarded practice in Krat. Pale young puppet P with wavy dark hair, navy Victorian coat and mechanical left arm holds a sword against the incoming blade of one ordinary police puppet. A measured blocking stance, one modest contact spark, not a triumphal perfect-parry explosion. Rainy Belle Epoque street and brass lamps. Enemy's posture still suggests continuation; illustrate observing a combo behind a normal guard before countering.","alt":"P 在克拉特街头防住普通人偶的攻击，继续观察连段","caption":"普通防御先用来把来招看完，回复机会也要等窗口。"},
-  {"id":15,"scene":"Lords of the Fallen 2023 Umbral exploration. A dark crusader cautiously raises an ornate blue-flame Umbral lamp near a medieval ruined arch, the lamp reveals spectral bone-and-root structures over the same architecture; a clear distant exit effigy is visible along a short path. One coherent layered scene, natural lamp grip, cold spectral blue versus amber real-world torchlight. Not a split-screen or map; illustrate observing the other world and identifying a way back before committing.","alt":"黑暗远征者举起提灯，观察影界通路与远处的安全出口","caption":"进去之前先想好目标和退出路线，这趟就更容易收住。"},
-  {"id":16,"scene":"Wo Long: Fallen Dynasty patient deflection practice. A Three Kingdoms warrior with a dao holds steady against an armored soldier winding up a polearm attack, restrained crimson energy gathers on the enemy weapon but it has not reached the defender yet. Ruined Chinese village training ground, dust and ancient banners, full readable weapon trajectory and deliberate spacing. Illustrate waiting through the wind-up rather than reacting to first red glow.","alt":"武者观察敌人红色杀招的蓄势，等武器真正接近","caption":"红光出现以后继续看来招，别把蓄势当成落点。"},
-  {"id":17,"scene":"Code Vein Cathedral of the Sacred Blood navigation. A lone anime-styled revenant in black gear and breathing mask pauses at a narrow ivory bridge, looking at clearly connected upper and lower stairways around a white cathedral tower. Coherent multi-level architectural routes with an identifiable doorway and stair connection, soft overcast white light and restrained red accents. Emphasize vertical connections, no numbered walkthrough map or HUD.","alt":"白血教堂窄桥上的吸血鬼回望上下层楼梯与门口","caption":"先认楼梯连接的两层，再看小地图上的平面方向。"},
-  {"id":18,"scene":"The Surge 2 component targeting in Jericho City. A human in a rugged powered exosuit confronts one armored scavenger, deliberately aiming a blunt industrial weapon toward the enemy's clearly visible shoulder armor plate; other body plates remain readable. Yellow industrial lamps, concrete service yard and scrap metal. Non-graphic preparatory moment, no dismemberment, no targeting HUD. Illustrate deciding which armor component is wanted before attacking.","alt":"外骨骼战士对准敌人的肩部装甲，准备针对部位作战","caption":"开打前先决定这趟要什么，再把目标部位盯住。"},
-  {"id":19,"scene":"Mortal Shell hardening during a sword swing. A hollow armored shell knight freezes mid-swing as weathered stone spreads over armor and limbs; a lone brigand's blade meets the hardened forearm or armor with a small physical spark. Sword remains naturally gripped, follow-through readable, foggy mossy Fallgrim clearing. A grounded stone texture rather than glowing invulnerability bubble. Illustrate hardening proactively as part of an attack cycle.","alt":"躯壳在挥刀过程中石化硬化，接住迎面来招","caption":"先试一刀接硬化，看清解除之后还能做什么。"},
-  {"id":20,"scene":"Wuchang Fallen Feathers combat restraint. A black-haired Chinese female warrior with subtle feathered arm and dark Ming-era martial clothing completes a clean sidestep on a broad Sichuan mountain-temple stone terrace. A few restrained luminous blue-white feather particles linger near her blade while a corrupt foe's weapon finishes passing through the space she left. She waits in a ready stance instead of launching an oversized skill. Painterly wuxia horror, no HUD or gore.","alt":"女侠闪开来招后稳住站位，羽光仍在但尚未贸然出招","caption":"资源拿到了，也可以先留着，等对方真正露出空隙。"},
-  {"id":21,"scene":"AI LIMIT futuristic resource-aware combat. Arrisa, a pale silver-haired female android in a dark sleek coat, controls a close-range sword exchange with a ruined-city mechanical opponent. A restrained luminous golden geometric sync trace around her cybernetic wrist and blade symbolizes coordinated recovery, no numerical gauge or game HUD. Industrial post-apocalyptic architecture and rain reflections, readable ready posture after one short action, detailed original science-fiction illustration.","alt":"机兵完成短攻防后观察同步反馈，保持下一步的站位","caption":"先看这轮动作之后还剩什么，再把新能力接进来。"},
-  {"id":22,"scene":"The First Berserker Khazan stamina-aware defense. White-haired Khazan in rugged dark armor and fur mantle stands planted with a heavy weapon raised to meet one incoming blow from a hulking armored foe, a visible open step-back space behind him. Bold ink-edged cel-shaded dark fantasy, cold mountainous fortress, contact readable, no health bars, no gore. Illustrate maintaining resources and position rather than exhausting a long offensive combo.","alt":"卡赞在重击前稳住防守姿态，身后留有重新站稳的空间","caption":"体力紧张时少接一个动作，把下一步的位置留出来。"},
-  {"id":23,"scene":"Elden Ring Nightreign three-player planning. Three distinct Nightfarers, a cloaked sword fighter, an armored defender and a ranged scout, gather on a low hill looking toward a nearby ruined church and a practical shared road; distant blue-violet night tide defines the horizon. One scout gestures toward the same landmark as teammates, coherent small group, golden late-day light. Illustrate agreeing on a rendezvous route, no exact map, no words or HUD.","alt":"三名夜渡者在高处确认共同目标与汇合路线","caption":"落地先定一个大家能做的目标，分开搜也记得约汇合点。"},
-  {"id":24,"scene":"Nioh 3 samurai style training. A Sengoku samurai in dark layered armor returns to a poised katana guard after a short attack, a subtle blue Ki-pulse ring around the body fades while an isolated enemy prepares its next approach across a shrine courtyard. Physical stance and katana grip clear, no ninja effects, no simultaneous action collage. Original Japanese dark fantasy concept art, focus on finishing recovery before reading a new defensive exchange.","alt":"武士风格短攻后完成回收，重新观察下一段来招","caption":"先把进攻后的回收练稳，再单独练看清来招后的防守。"},
-  {"id":25,"scene":"Dark Souls II measured soul retrieval. A wary undead traveler in battered armor picks up a small soft-green lost-soul glow from a stone courtyard while watching the familiar clear retreat corridor behind; hostile silhouettes stay away beyond a gate. Warm distant Majula sunset tones contrast cold ruins. No body remains, no numerical souls, no frantic sprint. Illustrate retrieving and then returning along a known path instead of continuing into an unknown branch.","alt":"不死人回收遗落的魂，同时确认身后熟悉的退路","caption":"这趟先只做回收，捡到了就走自己已经认过的路。"},
-  {"id":26,"scene":"Lies of P weapon assembly workbench at Hotel Krat. One sturdy blade and two distinct Victorian mechanical weapon handles lie on a polished but worn wooden table beside the young puppet's brass left hand, one assembled weapon in view. Blade sockets and handle mechanisms clearly readable, warm lamp, velvet and brass surroundings. Product-like careful inspection, no upgrade menu, no fake stat sheet. Illustrate examining handle moveset and blade compatibility before investing.","alt":"克拉特工坊桌上摆着刀刃与不同刀柄，方便比较组合","caption":"先保留熟悉的刀柄，只换一件东西，比较才更清楚。"},
-  {"id":27,"scene":"Lords of the Fallen 2023 Pilgrim's Perch tactical approach. A dark crusader stands on a broad safe wooden platform, aiming a modest thrown projectile or crossbow at a distant perched ranged enemy before stepping onto a narrow precarious plank bridge. Clifftop medieval wooden scaffolding, gothic bell-tower rock face, strong readable contrast between safe platform and narrow walkway. No falling bodies, no map. Illustrate clearing ranged pressure before narrow traversal.","alt":"远征者站在宽平台上先处理远处敌人，前方是窄木板","caption":"先减掉远程干扰，再去走需要看落脚点的窄路。"},
-  {"id":28,"scene":"Wo Long Fallen Dynasty battlefield preparation. A Chinese Three Kingdoms warrior plants a battle flag at a fortified safe ledge, looking back over a village side path where a smaller unclaimed marking flag stands beneath an arch. Ancient banners, stone walls and mountain haze, warm dusk, clear explorer's pause. No morale numbers, no invented HUD or exact collectible map. Illustrate revisiting missed side paths and flags before the boss.","alt":"武者在战场牙旗旁回望侧路，留意尚未整理的旗点","caption":"进门前回头补一段探索，旗和路线也是准备的一部分。"},
-  {"id":29,"scene":"Code Vein loadout and resource planning. An anime-style masked revenant rests at a safe mistle in ruined urban stonework, a greatsword leaned nearby, a detailed blood veil draped across the shoulders, a small restrained crimson gift glyph glows over the open gloved hand. Focus on considering the complete gear-and-ability set, no character stats screen, no literal blood or gore. Soft gray with deep red accents, quiet thoughtful composition.","alt":"吸血鬼在槲寄生旁检查大剑、牙装与炼血能力","caption":"换血码时把武器、牙装和常用能力一起看，别漏了下一轮的资源。"},
-  {"id":30,"scene":"The Surge 2 directional block practice. A powered exosuit survivor angles a industrial staff defensively to meet a single opponent's clearly descending overhead hammer blow, both weapon paths readable in a side view. Close one-on-one industrial yard, orange maintenance lamps, cool steel, foot spacing and contact credible. No floating direction arrows or HUD. Illustrate reading the actual swing direction and timing together.","alt":"外骨骼战士观察上劈轨迹，调整武器角度准备定向防御","caption":"提示可以帮忙认方向，真正落下来的动作仍然要看。"},
-  {"id":31,"scene":"Mortal Shell Fallgrim cautious exploration. A weary shell knight at the edge of a misty forest clearing looks back toward Fallgrim's weathered stone tower, a clearly visible path passes mossy roots, one small mushroom is examined carefully in a gauntleted hand. Tower landmark and return trail prominent, damp green-brown subdued palette, no monster attack and no exaggerated potion use. Illustrate remembering how to return and reading unfamiliar supplies safely.","alt":"躯壳在雾林边辨认回塔的小路，安全处查看刚捡的物品","caption":"一趟先认一条能回来的路，陌生补给留在安全处再试。"},
-  {"id":32,"scene":"Wuchang Fallen Feathers interconnected mountain temple. A black-haired feather-touched Chinese female swordswoman turns at an opened wooden gate to recognize the familiar stone stairway and red mountain-temple doorway on the other side. Coherent readable shortcut connection, overgrown Sichuan hillside and prayer banners, pale mist and restrained amber light. Original dark-wuxia illustration, no route arrows, no exact game map, no combat.","alt":"女侠站在刚打开的山门旁，回头辨认捷径连接的石阶","caption":"捷径开通以后，两头都认一下，再继续找新的分支。"},
-  {"id":33,"scene":"AI LIMIT quiet exploration. Silver-haired Arrisa in a dark cybernetic coat rests beside a restored glowing branch checkpoint in a ruined flooded futuristic city, carefully holding a small recovered relic in both hands, abandoned doorway and clear return connection in the background. Subtle golden tree-like light, cool cyan reflections, detailed original science-fiction concept art, no holographic text or inventory screenshot. Illustrate stopping at a checkpoint to examine a relic before the next branch.","alt":"机兵在修复的分支旁停下，查看刚带回来的遗物","caption":"新节点先整理一下，再带着明确目标走下一条分支。"},
-  {"id":34,"scene":"The First Berserker Khazan weapon comparison in a safe practice ground. White-haired armored Khazan studies a greatsword, a paired axe-and-blade set and a long spear arranged on a rough training rack, a single practice dummy farther away. Coherent physically plausible weapons and rugged fur-and-iron armor, bold cel-shaded ink-edged Korean dark fantasy style. Quiet preparation, no stat numbers or claims of best weapon. Illustrate testing reach and recovery against the same target.","alt":"卡赞在练习场比较双持、大剑与长枪，后方是同一个练习目标","caption":"用同一个目标试距离、收手和资源，再决定哪把顺手。"},
-  {"id":35,"scene":"Elden Ring Nightreign coordinated teammate rescue. Three Nightfarers in a dark ruined arena: an armored defender pulls a large enemy's attention away toward open ground, a ranged Nightfarer aims a carefully controlled glowing healing-rescue strike toward a kneeling fallen teammate safely outside the enemy's sweeping arc. Spatial separation and roles extremely clear, purple night horizon and warm amber spell accents. No gore, no HUD, no invented revive bar. Illustrate one distracts while one rescues.","alt":"一名夜渡者引开敌人，另一名从安全角度帮助倒地队友","caption":"先让一个人带开攻击，另一个再把救援动作做完整。"},
-  {"id":36,"scene":"Nioh 3 ninja style repositioning. A light-armored Sengoku ninja with a short katana and scarf uses a restrained mist-like evasive trace to move away from a large yokai's frontal weapon arc into open space near its flank and back. Dynamic but readable feet and weapon, old shrine courtyard, blue-gray dusk and soft amber lantern light. No samurai heavy guard, no wild fire explosion or HUD. Illustrate escaping the front and seeking a safe angle, not blindly trading hits.","alt":"忍者离开妖怪正面的攻击范围，向侧后方调整位置","caption":"先把离开正面的动作练顺，再争取合适的背后机会。"}
+  {
+    "id": 1,
+    "scene": "Elden Ring, Limgrave Gatefront Ruins in daylight. An armored Tarnished crouches outside a broken low stone wall, carefully watching a camp of Godrick soldiers, tents and a road-side map stone pillar. Clear view of the perimeter and safe retreat path, distant golden Erdtree light. This illustrates scouting the camp before picking up the map, not fighting the Tree Sentinel.",
+    "alt": "褪色者在关卡前废墟外围观察士兵与地图石碑",
+    "caption": "先看清营地外围和退路，再考虑进去拿地图。"
+  },
+  {
+    "id": 2,
+    "scene": "Elden Ring guard-counter practice against one Godrick soldier on a Limgrave road. Side-on close combat composition: a Tarnished plants a medium round shield and blocks an enemy sword, own sword held back ready but not yet swinging; the soldier is still poised for a follow-up. Clear physical shield contact and stable stance, no crowd. Illustrate waiting for the end of a combo rather than countering the first strike.",
+    "alt": "褪色者举盾接住士兵攻击，留意对方后续动作",
+    "caption": "防住这一刀以后，先确认连段有没有结束。"
+  },
+  {
+    "id": 3,
+    "scene": "Elden Ring spirit-ash summoning concept. A cloaked Tarnished in a safe pause near a ruined stone arch raises a small spirit calling bell, soft blue spectral wolves materialize nearby, a pale monument and the distant gold Erdtree in background. Open space around the caster, calm readable scene. Illustrate choosing a permitted area and enough casting space, no fabricated HUD or status icons.",
+    "alt": "褪色者在开阔的遗迹附近摇响召魂铃，身旁出现灵体",
+    "caption": "先确认召唤条件，再给召唤动作留出距离和时间。"
+  },
+  {
+    "id": 4,
+    "scene": "Sekiro: Shadows Die Twice training at the Dilapidated Temple. Wolf with orange shinobi coat and prosthetic left arm practices a deliberate katana deflection with Hanbei the Undying in a quiet weathered temple courtyard. Two blades make one clear contact with warm sparks, both bodies and feet readable, autumn leaves, stone Buddha and old wooden eaves. An intimate training scene rather than a boss spectacle.",
+    "alt": "狼在破旧寺院与半兵卫练习弹开，刀刃交接处迸出火花",
+    "caption": "先在练习里认清格挡与弹开的反馈，再追连续成功。"
+  },
+  {
+    "id": 5,
+    "scene": "Sekiro Mikiri Counter against a lone Ashina spearman. Wolf in worn orange coat steps on and pins the thrusting spear shaft with his front foot, katana in hand, the spearman has extended the spear in a clearly straight thrust. Side view makes the foot on the shaft and weapon direction unmistakable; Japanese training yard, no sweep, no grabbing, no gore. Moment illustrates recognizing thrust before applying Mikiri.",
+    "alt": "狼踩住直线刺来的长枪，示意识破应对突刺",
+    "caption": "先看清是突刺，识破才有明确的目标。"
+  },
+  {
+    "id": 6,
+    "scene": "Dark Souls III cautious boss duel. A weathered knight holding a longsword pulls back into a defensive stance after one short strike, with a clear open retreat space, while Iudex Gundyr with towering armor and long halberd finishes a sweeping motion in the Cemetery of Ash stone arena. Ashen cold sky and small ember glow, readable distance between opponents. Illustrate stopping attacks early enough to dodge, no health bars.",
+    "alt": "灰烬在古达收招后保持距离，为下一次翻滚留下空间",
+    "caption": "这轮少补一下，给撤退和下一次应对留余量。"
+  },
+  {
+    "id": 7,
+    "scene": "Dark Souls III weapon practice, not a hero pose. A knight in a safe ruined stone courtyard tests a heavy greatsword swing, an ordinary straight sword lies on a bench nearby, stone arch corridor shows the limited space. Full body, natural two-hand grip, clearly weighted weapon and controlled finishing posture. Firelink-like dim ember atmosphere. Illustrate comparing reach and recovery before committing upgrade materials.",
+    "alt": "灰烬在安全场地试用大剑，比较距离与收招",
+    "caption": "先把最基础的一下试顺，再决定材料往哪把武器投。"
+  },
+  {
+    "id": 8,
+    "scene": "Dark Souls I interconnected architecture. A lone Chosen Undead stands in a medieval stone elevator cage under the Undead Parish church, looking through the opening toward the familiar ruined Firelink Shrine lower courtyard. Elevated cutaway-like perspective with coherent medieval stone architecture and a recognizable elevator connection, warm distant bonfire, no exact map or invented numbered route. Focus on remembering both ends of a shortcut.",
+    "alt": "不死人在教堂电梯口回望通向传火祭祀场的连接",
+    "caption": "电梯两头都认一遍，捷径才算真的记住。"
+  },
+  {
+    "id": 9,
+    "scene": "Demon's Souls PS5 remake mood, a translucent blue soul-form armored traveler in an early Boletarian stone battlement pauses to inspect a simple clinging ring in their gauntleted hand. The blue spectral body is distinct but dignified, ruined castle passage, subtle Nexus-like ethereal light. Quiet equipment preparation, not an exact inventory screenshot and no numerical health claims.",
+    "alt": "灵魂形态的旅行者在柏雷塔尼亚城墙旁查看戒指",
+    "caption": "灵魂形态先整理装备与路线，不必为了血条好看急着恢复肉身。"
+  },
+  {
+    "id": 10,
+    "scene": "Bloodborne restraint in Central Yharnam. A hunter in worn leather coat with folded saw cleaver withdraws one step after a short counterattack, while a hulking townsfolk enemy is still lifting its weapon, a second silhouette at a distance. Rain-dark Victorian cobblestones and iron fences, cold gaslamp glow, subtle red embers near hunter sleeve without wounds or gore. Illustrate checking whether the enemy combo ended before chasing rally recovery.",
+    "alt": "猎人在亚楠街头停步观察前方，身旁留有可撤退的空间",
+    "caption": "想夺回血量，也得先看对方这一套有没有打完。"
+  },
+  {
+    "id": 11,
+    "scene": "Bloodborne saw cleaver transformation study as an original painterly still-life. The same worn articulated serrated saw cleaver is shown in its compact folded configuration and extended long configuration, arranged naturally on a hunter workshop wooden bench, hinge and handle construction readable. Leather gloves, brass oil lamp and weathered stone workshop background. No labels, no stat screen, no sword substitute. Focus on the mechanical distinction between reach and compact action.",
+    "alt": "猎人工坊中收起与展开的锯肉刀形态对照",
+    "caption": "先分别试两种形态的距离与收招，再加入变形衔接。"
+  },
+  {
+    "id": 12,
+    "scene": "Nioh 2 Ki Pulse practice. A dark Sengoku samurai in weathered armor completes a brief katana attack in a quiet shrine courtyard, gathering a restrained ring of pale blue Ki particles around the torso and blade, posture returns to readiness. A lone yokai silhouette farther away leaves a visible pause, not a magical huge explosion. Clear physical feet and katana grip, red torii and damp stone. Illustrate short attack, resource recovery, then decide next action.",
+    "alt": "武士短攻后收束蓝色光粒，重新回到能防守的姿态",
+    "caption": "残心把余量接回来，再决定这轮要进攻还是应对。"
+  },
+  {
+    "id": 13,
+    "scene": "Dark Souls II Forest of Fallen Giants tactical pull. A weathered armored traveler backs through a ruined stone doorway into already cleared ground, drawing one hollow infantry enemy away; other hollows and an archer remain far behind on mossy battlements. Readable one-on-one foreground and distant group, fallen giant tree roots, muted autumn forest light. No chaotic group fight, no exact map. Show separating an ambush before fighting.",
+    "alt": "不死人把一名敌人引回清过的石门前，远处仍有其他敌人",
+    "caption": "先把围殴拆成一对一，退路尽量选自己清过的地方。"
+  },
+  {
+    "id": 14,
+    "scene": "Lies of P guarded practice in Krat. Pale young puppet P with wavy dark hair, navy Victorian coat and mechanical left arm holds a sword against the incoming blade of one ordinary police puppet. A measured blocking stance, one modest contact spark, not a triumphal perfect-parry explosion. Rainy Belle Epoque street and brass lamps. Enemy's posture still suggests continuation; illustrate observing a combo behind a normal guard before countering.",
+    "alt": "P 在克拉特街头防住普通人偶的攻击，继续观察连段",
+    "caption": "普通防御先用来把来招看完，回复机会也要等窗口。"
+  },
+  {
+    "id": 15,
+    "scene": "Lords of the Fallen 2023 Umbral exploration. A dark crusader cautiously raises an ornate blue-flame Umbral lamp near a medieval ruined arch, the lamp reveals spectral bone-and-root structures over the same architecture; a clear distant exit effigy is visible along a short path. One coherent layered scene, natural lamp grip, cold spectral blue versus amber real-world torchlight. Not a split-screen or map; illustrate observing the other world and identifying a way back before committing.",
+    "alt": "黑暗远征者举起提灯，观察影界通路与远处的安全出口",
+    "caption": "进去之前先想好目标和退出路线，这趟就更容易收住。"
+  },
+  {
+    "id": 16,
+    "scene": "Wo Long: Fallen Dynasty patient deflection practice. A Three Kingdoms warrior with a dao holds steady against an armored soldier winding up a polearm attack, restrained crimson energy gathers on the enemy weapon but it has not reached the defender yet. Ruined Chinese village training ground, dust and ancient banners, full readable weapon trajectory and deliberate spacing. Illustrate waiting through the wind-up rather than reacting to first red glow.",
+    "alt": "武者观察敌人红色杀招的蓄势，等武器真正接近",
+    "caption": "红光出现以后继续看来招，别把蓄势当成落点。"
+  },
+  {
+    "id": 17,
+    "scene": "Code Vein Cathedral of the Sacred Blood navigation. A lone anime-styled revenant in black gear and breathing mask pauses at a narrow ivory bridge, looking at clearly connected upper and lower stairways around a white cathedral tower. Coherent multi-level architectural routes with an identifiable doorway and stair connection, soft overcast white light and restrained red accents. Emphasize vertical connections, no numbered walkthrough map or HUD.",
+    "alt": "白血教堂窄桥上的吸血鬼回望上下层楼梯与门口",
+    "caption": "先认楼梯连接的两层，再看小地图上的平面方向。"
+  },
+  {
+    "id": 18,
+    "scene": "The Surge 2 component targeting in Jericho City. A human in a rugged powered exosuit confronts one armored scavenger, deliberately aiming a blunt industrial weapon toward the enemy's clearly visible shoulder armor plate; other body plates remain readable. Yellow industrial lamps, concrete service yard and scrap metal. Non-graphic preparatory moment, no dismemberment, no targeting HUD. Illustrate deciding which armor component is wanted before attacking.",
+    "alt": "外骨骼战士对准敌人的肩部装甲，准备针对部位作战",
+    "caption": "开打前先决定这趟要什么，再把目标部位盯住。"
+  },
+  {
+    "id": 19,
+    "scene": "Mortal Shell hardening during a sword swing. A hollow armored shell knight freezes mid-swing as weathered stone spreads over armor and limbs; a lone brigand's blade meets the hardened forearm or armor with a small physical spark. Sword remains naturally gripped, follow-through readable, foggy mossy Fallgrim clearing. A grounded stone texture rather than glowing invulnerability bubble. Illustrate hardening proactively as part of an attack cycle.",
+    "alt": "躯壳在挥刀过程中石化硬化，接住迎面来招",
+    "caption": "先试一刀接硬化，看清解除之后还能做什么。"
+  },
+  {
+    "id": 20,
+    "scene": "Wuchang Fallen Feathers combat restraint. A black-haired Chinese female warrior with subtle feathered arm and dark Ming-era martial clothing completes a clean sidestep on a broad Sichuan mountain-temple stone terrace. A few restrained luminous blue-white feather particles linger near her blade while a corrupt foe's weapon finishes passing through the space she left. She waits in a ready stance instead of launching an oversized skill. Painterly wuxia horror, no HUD or gore.",
+    "alt": "女侠闪开来招后稳住站位，羽光仍在但尚未贸然出招",
+    "caption": "资源拿到了，也可以先留着，等对方真正露出空隙。"
+  },
+  {
+    "id": 21,
+    "scene": "AI LIMIT futuristic resource-aware combat. Arrisa, a pale silver-haired female android in a dark sleek coat, controls a close-range sword exchange with a ruined-city mechanical opponent. A restrained luminous golden geometric sync trace around her cybernetic wrist and blade symbolizes coordinated recovery, no numerical gauge or game HUD. Industrial post-apocalyptic architecture and rain reflections, readable ready posture after one short action, detailed original science-fiction illustration.",
+    "alt": "机兵完成短攻防后观察同步反馈，保持下一步的站位",
+    "caption": "先看这轮动作之后还剩什么，再把新能力接进来。"
+  },
+  {
+    "id": 22,
+    "scene": "The First Berserker Khazan stamina-aware defense. White-haired Khazan in rugged dark armor and fur mantle stands planted with a heavy weapon raised to meet one incoming blow from a hulking armored foe, a visible open step-back space behind him. Bold ink-edged cel-shaded dark fantasy, cold mountainous fortress, contact readable, no health bars, no gore. Illustrate maintaining resources and position rather than exhausting a long offensive combo.",
+    "alt": "卡赞在重击前稳住防守姿态，身后留有重新站稳的空间",
+    "caption": "体力紧张时少接一个动作，把下一步的位置留出来。"
+  },
+  {
+    "id": 23,
+    "scene": "Elden Ring Nightreign three-player planning. Three distinct Nightfarers, a cloaked sword fighter, an armored defender and a ranged scout, gather on a low hill looking toward a nearby ruined church and a practical shared road; distant blue-violet night tide defines the horizon. One scout gestures toward the same landmark as teammates, coherent small group, golden late-day light. Illustrate agreeing on a rendezvous route, no exact map, no words or HUD.",
+    "alt": "三名夜渡者在高处确认共同目标与汇合路线",
+    "caption": "落地先定一个大家能做的目标，分开搜也记得约汇合点。"
+  },
+  {
+    "id": 24,
+    "scene": "Nioh 3 samurai style training. A Sengoku samurai in dark layered armor returns to a poised katana guard after a short attack, a subtle blue Ki-pulse ring around the body fades while an isolated enemy prepares its next approach across a shrine courtyard. Physical stance and katana grip clear, no ninja effects, no simultaneous action collage. Original Japanese dark fantasy concept art, focus on finishing recovery before reading a new defensive exchange.",
+    "alt": "武士风格短攻后完成回收，重新观察下一段来招",
+    "caption": "先把进攻后的回收练稳，再单独练看清来招后的防守。"
+  },
+  {
+    "id": 25,
+    "scene": "Dark Souls II measured soul retrieval. A wary undead traveler in battered armor picks up a small soft-green lost-soul glow from a stone courtyard while watching the familiar clear retreat corridor behind; hostile silhouettes stay away beyond a gate. Warm distant Majula sunset tones contrast cold ruins. No body remains, no numerical souls, no frantic sprint. Illustrate retrieving and then returning along a known path instead of continuing into an unknown branch.",
+    "alt": "不死人回收遗落的魂，同时确认身后熟悉的退路",
+    "caption": "这趟先只做回收，捡到了就走自己已经认过的路。"
+  },
+  {
+    "id": 26,
+    "scene": "Lies of P weapon assembly workbench at Hotel Krat. One sturdy blade and two distinct Victorian mechanical weapon handles lie on a polished but worn wooden table beside the young puppet's brass left hand, one assembled weapon in view. Blade sockets and handle mechanisms clearly readable, warm lamp, velvet and brass surroundings. Product-like careful inspection, no upgrade menu, no fake stat sheet. Illustrate examining handle moveset and blade compatibility before investing.",
+    "alt": "克拉特工坊桌上摆着刀刃与不同刀柄，方便比较组合",
+    "caption": "先保留熟悉的刀柄，只换一件东西，比较才更清楚。"
+  },
+  {
+    "id": 27,
+    "scene": "Lords of the Fallen 2023 Pilgrim's Perch tactical approach. A dark crusader stands on a broad safe wooden platform, aiming a modest thrown projectile or crossbow at a distant perched ranged enemy before stepping onto a narrow precarious plank bridge. Clifftop medieval wooden scaffolding, gothic bell-tower rock face, strong readable contrast between safe platform and narrow walkway. No falling bodies, no map. Illustrate clearing ranged pressure before narrow traversal.",
+    "alt": "远征者站在宽平台上先处理远处敌人，前方是窄木板",
+    "caption": "先减掉远程干扰，再去走需要看落脚点的窄路。"
+  },
+  {
+    "id": 28,
+    "scene": "Wo Long Fallen Dynasty battlefield preparation. A Chinese Three Kingdoms warrior plants a battle flag at a fortified safe ledge, looking back over a village side path where a smaller unclaimed marking flag stands beneath an arch. Ancient banners, stone walls and mountain haze, warm dusk, clear explorer's pause. No morale numbers, no invented HUD or exact collectible map. Illustrate revisiting missed side paths and flags before the boss.",
+    "alt": "武者在战场牙旗旁回望侧路，留意尚未整理的旗点",
+    "caption": "进门前回头补一段探索，旗和路线也是准备的一部分。"
+  },
+  {
+    "id": 29,
+    "scene": "Code Vein loadout and resource planning. An anime-style masked revenant rests at a safe mistle in ruined urban stonework, a greatsword leaned nearby, a detailed blood veil draped across the shoulders, a small restrained crimson gift glyph glows over the open gloved hand. Focus on considering the complete gear-and-ability set, no character stats screen, no literal blood or gore. Soft gray with deep red accents, quiet thoughtful composition.",
+    "alt": "吸血鬼在槲寄生旁检查大剑、牙装与炼血能力",
+    "caption": "换血码时把武器、牙装和常用能力一起看，别漏了下一轮的资源。"
+  },
+  {
+    "id": 30,
+    "scene": "The Surge 2 directional block practice. A powered exosuit survivor angles a industrial staff defensively to meet a single opponent's clearly descending overhead hammer blow, both weapon paths readable in a side view. Close one-on-one industrial yard, orange maintenance lamps, cool steel, foot spacing and contact credible. No floating direction arrows or HUD. Illustrate reading the actual swing direction and timing together.",
+    "alt": "外骨骼战士观察上劈轨迹，调整武器角度准备定向防御",
+    "caption": "提示可以帮忙认方向，真正落下来的动作仍然要看。"
+  },
+  {
+    "id": 31,
+    "scene": "Mortal Shell Fallgrim cautious exploration. A weary shell knight at the edge of a misty forest clearing looks back toward Fallgrim's weathered stone tower, a clearly visible path passes mossy roots, one small mushroom is examined carefully in a gauntleted hand. Tower landmark and return trail prominent, damp green-brown subdued palette, no monster attack and no exaggerated potion use. Illustrate remembering how to return and reading unfamiliar supplies safely.",
+    "alt": "躯壳在雾林边辨认回塔的小路，安全处查看刚捡的物品",
+    "caption": "一趟先认一条能回来的路，陌生补给留在安全处再试。"
+  },
+  {
+    "id": 32,
+    "scene": "Wuchang Fallen Feathers interconnected mountain temple. A black-haired feather-touched Chinese female swordswoman turns at an opened wooden gate to recognize the familiar stone stairway and red mountain-temple doorway on the other side. Coherent readable shortcut connection, overgrown Sichuan hillside and prayer banners, pale mist and restrained amber light. Original dark-wuxia illustration, no route arrows, no exact game map, no combat.",
+    "alt": "女侠站在刚打开的山门旁，回头辨认捷径连接的石阶",
+    "caption": "捷径开通以后，两头都认一下，再继续找新的分支。"
+  },
+  {
+    "id": 33,
+    "scene": "AI LIMIT quiet exploration. Silver-haired Arrisa in a dark cybernetic coat rests beside a restored glowing branch checkpoint in a ruined flooded futuristic city, carefully holding a small recovered relic in both hands, abandoned doorway and clear return connection in the background. Subtle golden tree-like light, cool cyan reflections, detailed original science-fiction concept art, no holographic text or inventory screenshot. Illustrate stopping at a checkpoint to examine a relic before the next branch.",
+    "alt": "机兵在修复的分支旁停下，查看刚带回来的遗物",
+    "caption": "新节点先整理一下，再带着明确目标走下一条分支。"
+  },
+  {
+    "id": 34,
+    "scene": "The First Berserker Khazan weapon comparison in a safe practice ground. White-haired armored Khazan studies a greatsword, a paired axe-and-blade set and a long spear arranged on a rough training rack, a single practice dummy farther away. Coherent physically plausible weapons and rugged fur-and-iron armor, bold cel-shaded ink-edged Korean dark fantasy style. Quiet preparation, no stat numbers or claims of best weapon. Illustrate testing reach and recovery against the same target.",
+    "alt": "卡赞在练习场比较双持、大剑与长枪，后方是同一个练习目标",
+    "caption": "用同一个目标试距离、收手和资源，再决定哪把顺手。"
+  },
+  {
+    "id": 35,
+    "scene": "Elden Ring Nightreign coordinated teammate rescue. Three Nightfarers in a dark ruined arena: an armored defender pulls a large enemy's attention away toward open ground, a ranged Nightfarer aims a carefully controlled glowing healing-rescue strike toward a kneeling fallen teammate safely outside the enemy's sweeping arc. Spatial separation and roles extremely clear, purple night horizon and warm amber spell accents. No gore, no HUD, no invented revive bar. Illustrate one distracts while one rescues.",
+    "alt": "一名夜渡者引开敌人，另一名从安全角度帮助倒地队友",
+    "caption": "先让一个人带开攻击，另一个再把救援动作做完整。"
+  },
+  {
+    "id": 36,
+    "scene": "Nioh 3 ninja style repositioning. A light-armored Sengoku ninja with a short katana and scarf uses a restrained mist-like evasive trace to move away from a large yokai's frontal weapon arc into open space near its flank and back. Dynamic but readable feet and weapon, old shrine courtyard, blue-gray dusk and soft amber lantern light. No samurai heavy guard, no wild fire explosion or HUD. Illustrate escaping the front and seeking a safe angle, not blindly trading hits.",
+    "alt": "忍者离开妖怪正面的攻击范围，向侧后方调整位置",
+    "caption": "先把离开正面的动作练顺，再争取合适的背后机会。"
+  }
 ]

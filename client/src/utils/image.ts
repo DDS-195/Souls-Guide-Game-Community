@@ -39,7 +39,9 @@ function drawScaled(img: HTMLImageElement, maxWidth: number): HTMLCanvasElement 
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas 2D 不可用')
+  if (!ctx) {
+    throw new Error('Canvas 2D 不可用')
+  }
   ctx.drawImage(img, 0, 0, w, h)
   return canvas
 }
@@ -78,7 +80,9 @@ export async function compressImage(file: File, opts: CompressOptions = {}): Pro
       }
     }
 
-    if (!blob) return file // 浏览器不支持 webp 编码 → 原样上传（后端 5MB 兜底）
+    if (!blob) {
+      return file
+    } // 浏览器不支持 webp 编码 → 原样上传（后端 5MB 兜底）
     const name = file.name.replace(/\.[^.]+$/, '') + '.webp'
     return new File([blob], name, { type: 'image/webp' })
   } catch {

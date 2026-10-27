@@ -33,10 +33,16 @@ const { seq: latestSeq, next, isLatest } = useLatestRequest()
 onUnmounted(() => next())
 
 /** 是否自己的主页（展示编辑入口而非关注按钮） */
-const isSelf = computed(() => !!userStore.userInfo?.id && profile.value?.id === userStore.userInfo.id)
+const isSelf = computed(
+  () => !!userStore.userInfo?.id && profile.value?.id === userStore.userInfo.id,
+)
 const roleLabel = computed(() => {
-  if (profile.value?.role === 'admin') return '管理员'
-  if (profile.value?.role === 'creator') return '创作者'
+  if (profile.value?.role === 'admin') {
+    return '管理员'
+  }
+  if (profile.value?.role === 'creator') {
+    return '创作者'
+  }
   return '玩家'
 })
 
@@ -53,17 +59,25 @@ async function load(id: number) {
   following.value = false
   try {
     const res = await userApi.getProfile(id)
-    if (!isLatest(seq)) return // 已切换到其他用户，丢弃过期响应
+    if (!isLatest(seq)) {
+      return
+    } // 已切换到其他用户，丢弃过期响应
     profile.value = res.data
     // 带 token 时后端返回 is_followed（公开接口可选鉴权，见 D19）
     following.value = !!res.data.is_followed
     loadPosts(id, 1)
   } catch (error: unknown) {
-    if (!isLatest(seq)) return
+    if (!isLatest(seq)) {
+      return
+    }
     notFound.value = (error as { response?: { status?: number } })?.response?.status === 404
-    if (!notFound.value) loadError.value = errorMessage(error, '资料加载失败，请重试')
+    if (!notFound.value) {
+      loadError.value = errorMessage(error, '资料加载失败，请重试')
+    }
   } finally {
-    if (isLatest(seq)) loading.value = false
+    if (isLatest(seq)) {
+      loading.value = false
+    }
   }
 }
 
@@ -97,29 +111,43 @@ watch(
 async function loadPosts(userId: number, page = 1, append = false) {
   // 仅「加载更多」连点（append）拒绝并发；切换用户的首屏请求（append=false）必须放行，
   // 否则新用户的列表会被旧请求的 postsLoading 锁死丢失（旧响应由序号丢弃）
-  if (postsLoading.value && append) return
+  if (postsLoading.value && append) {
+    return
+  }
   const seq = latestSeq.value
-  if (!isLatest(seq)) return // 用户已切换，不再发起过期请求
+  if (!isLatest(seq)) {
+    return
+  } // 用户已切换，不再发起过期请求
   postsLoading.value = true
   postsError.value = ''
   try {
     const res = await postApi.getList({ user_id: userId, page, pageSize: 10 })
-    if (!isLatest(seq)) return
+    if (!isLatest(seq)) {
+      return
+    }
     postPage.value = page
     postTotal.value = res.data.total || 0
     const list = res.data.list || []
     posts.value = append ? [...posts.value, ...list] : list
   } catch (error: unknown) {
-    if (isLatest(seq)) postsError.value = errorMessage(error, '文章加载失败，请重试')
+    if (isLatest(seq)) {
+      postsError.value = errorMessage(error, '文章加载失败，请重试')
+    }
   } finally {
-    if (isLatest(seq)) postsLoading.value = false
+    if (isLatest(seq)) {
+      postsLoading.value = false
+    }
   }
 }
 
 /** 关注/取消关注（POST /follows/:id 为 toggle，返回 following） */
 async function toggleFollow() {
-  if (!userStore.token) return router.push({ path: '/login', query: { redirect: route.fullPath } })
-  if (!profile.value || followBusy.value) return
+  if (!userStore.token) {
+    return router.push({ path: '/login', query: { redirect: route.fullPath } })
+  }
+  if (!profile.value || followBusy.value) {
+    return
+  }
   const id = profile.value.id
   const seq = latestSeq.value
   const session = userStore.token
@@ -127,41 +155,97 @@ async function toggleFollow() {
   followBusy.value = true
   try {
     const res = await interactApi.follow(id)
-    if (!isLatest(seq) || profile.value?.id !== id || session !== userStore.token) return
+    if (!isLatest(seq) || profile.value?.id !== id || session !== userStore.token) {
+      return
+    }
     following.value = res.data.following
-    if (previous !== following.value) profile.value.follower_count = Math.max(0, profile.value.follower_count + (following.value ? 1 : -1))
-  } catch (e) { if (isLatest(seq)) toast(errorMessage(e, '关注操作失败，请重试'), 'error') }
-  finally { followBusy.value = false }
+    if (previous !== following.value) {
+      profile.value.follower_count = Math.max(
+        0,
+        profile.value.follower_count + (following.value ? 1 : -1),
+      )
+    }
+  } catch (e) {
+    if (isLatest(seq)) {
+      toast(errorMessage(e, '关注操作失败，请重试'), 'error')
+    }
+  } finally {
+    followBusy.value = false
+  }
 }
 </script>
 
 <template>
   <div class="profile-page">
-    <div v-if="loading" class="empty">加载中...</div>
-    <div v-else-if="notFound" class="empty">用户不存在或已被删除</div>
-    <div v-else-if="loadError" class="empty" role="alert">
-      <p>{{ loadError }}</p><button class="load-more" @click="load(Number(route.params.id))">重新加载</button>
+    <div
+      v-if="loading"
+      class="empty"
+      >加载中...</div
+    >
+    <div
+      v-else-if="notFound"
+      class="empty"
+      >用户不存在或已被删除</div
+    >
+    <div
+      v-else-if="loadError"
+      class="empty"
+      role="alert"
+    >
+      <p>{{ loadError }}</p
+      ><button
+        class="load-more"
+        @click="load(Number(route.params.id))"
+        >重新加载</button
+      >
     </div>
 
-    <div v-else-if="profile" class="profile-wrap">
+    <div
+      v-else-if="profile"
+      class="profile-wrap"
+    >
       <!-- 信息卡 -->
       <div class="profile-card">
         <div class="profile-head">
           <div class="avatar">
-            <img v-if="profile.avatar && !avatarFailed" :src="profile.avatar" alt="头像" @error="avatarFailed = true" />
+            <img
+              v-if="profile.avatar && !avatarFailed"
+              :src="profile.avatar"
+              alt="头像"
+              @error="avatarFailed = true"
+            />
             <span v-else>{{ (profile.nickname || profile.username || 'U').charAt(0) }}</span>
           </div>
           <div class="profile-info">
             <div class="name-row">
               <span class="display-name">{{ profile.nickname || profile.username }}</span>
-              <span class="role-badge" :class="profile.role">{{ roleLabel }}</span>
+              <span
+                class="role-badge"
+                :class="profile.role"
+                >{{ roleLabel }}</span
+              >
             </div>
             <div class="username">@{{ profile.username }}</div>
-            <div v-if="profile.bio" class="bio">{{ profile.bio }}</div>
+            <div
+              v-if="profile.bio"
+              class="bio"
+              >{{ profile.bio }}</div
+            >
             <div class="join-date">加入于 {{ profile.created_at?.slice(0, 10) }}</div>
           </div>
-          <router-link v-if="isSelf" to="/me/edit" class="edit-btn">编辑资料</router-link>
-          <button v-else class="follow-btn" :disabled="followBusy" :class="{ followed: following }" @click="toggleFollow">
+          <router-link
+            v-if="isSelf"
+            to="/me/edit"
+            class="edit-btn"
+            >编辑资料</router-link
+          >
+          <button
+            v-else
+            class="follow-btn"
+            :disabled="followBusy"
+            :class="{ followed: following }"
+            @click="toggleFollow"
+          >
             <FollowLabel :followed="following" />
           </button>
         </div>
@@ -186,13 +270,37 @@ async function toggleFollow() {
       <!-- 文章列表 -->
       <div class="posts-section">
         <div class="section-title">{{ isSelf ? '我的文章' : 'TA 的文章' }}</div>
-        <div v-if="postsLoading && !posts.length" class="empty">加载中...</div>
-        <div v-else-if="!posts.length && !postsError" class="empty">还没有发布文章</div>
-        <router-link v-for="p in posts" :key="p.id" :to="`/post/${p.id}`" class="post-item">
+        <div
+          v-if="postsLoading && !posts.length"
+          class="empty"
+          >加载中...</div
+        >
+        <div
+          v-else-if="!posts.length && !postsError"
+          class="empty"
+          >还没有发布文章</div
+        >
+        <router-link
+          v-for="p in posts"
+          :key="p.id"
+          :to="`/post/${p.id}`"
+          class="post-item"
+        >
           <div class="post-cover">
-            <img v-if="p.cover" :src="p.cover" alt="封面" />
-            <span v-else class="cover-placeholder">🗡️</span>
-            <VideoCoverBadge v-if="p.has_video" small />
+            <img
+              v-if="p.cover"
+              :src="p.cover"
+              alt="封面"
+            />
+            <span
+              v-else
+              class="cover-placeholder"
+              >🗡️</span
+            >
+            <VideoCoverBadge
+              v-if="p.has_video"
+              small
+            />
           </div>
           <div class="post-body">
             <div class="post-title">{{ p.title }}</div>
@@ -208,9 +316,18 @@ async function toggleFollow() {
             </div>
           </div>
         </router-link>
-        <div v-if="postsError" class="empty" role="alert">
+        <div
+          v-if="postsError"
+          class="empty"
+          role="alert"
+        >
           <p>{{ postsError }}</p>
-          <button class="load-more" :disabled="postsLoading" @click="loadPosts(profile.id, posts.length ? postPage + 1 : 1, !!posts.length)">重试加载文章</button>
+          <button
+            class="load-more"
+            :disabled="postsLoading"
+            @click="loadPosts(profile.id, posts.length ? postPage + 1 : 1, !!posts.length)"
+            >重试加载文章</button
+          >
         </div>
         <button
           v-if="posts.length && posts.length < postTotal && !postsError"
@@ -237,7 +354,8 @@ async function toggleFollow() {
   .profile-page {
     background:
       radial-gradient(ellipse 70% 55% at 50% 0%, var(--amber-glow), transparent 70%),
-      radial-gradient(ellipse 90% 65% at 50% 115%, var(--amber-glow), transparent 75%), var(--bg-deep);
+      radial-gradient(ellipse 90% 65% at 50% 115%, var(--amber-glow), transparent 75%),
+      var(--bg-deep);
   }
 }
 .profile-wrap {

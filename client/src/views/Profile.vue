@@ -28,14 +28,18 @@ onMounted(async () => {
     /* 统计失败显示 0 */
   }
   try {
-    historyCount.value = JSON.parse(localStorage.getItem(`viewHistory:${userStore.userInfo?.id || 'guest'}`) || '[]').length
+    historyCount.value = JSON.parse(
+      localStorage.getItem(`viewHistory:${userStore.userInfo?.id || 'guest'}`) || '[]',
+    ).length
   } catch {
     /* 本地历史损坏显示 0 */
   }
   // 关注/粉丝实时数：GET /users/:id（D18 公开契约，统计为实时 COUNT）
   try {
     const userId = userStore.userInfo?.id
-    if (!userId) return
+    if (!userId) {
+      return
+    }
     const me = await userApi.getProfile(userId)
     followTotal.value = me.data.following_count || 0
     followerTotal.value = me.data.follower_count || 0
@@ -70,7 +74,9 @@ function openApply() {
 }
 
 async function submitApply() {
-  if (applying.value) return
+  if (applying.value) {
+    return
+  }
   if (!applyReason.value.trim() || applyReason.value.trim().length > 500) {
     applyOk.value = false
     applyMsg.value = '请填写 1–500 字的申请理由'
@@ -103,7 +109,9 @@ function handleLogout() {
 </script>
 
 <template>
-  <div style="max-width: 500px; margin: 0 auto; padding: 24px 16px 40px; color: var(--text-primary)">
+  <div
+    style="max-width: 500px; margin: 0 auto; padding: 24px 16px 40px; color: var(--text-primary)"
+  >
     <!-- 头部（可点击跳编辑） -->
     <router-link
       style="display: flex; align-items: center; gap: 14px; margin-bottom: 20px; cursor: pointer"
@@ -162,19 +170,31 @@ function handleLogout() {
         border-bottom: 1px solid var(--border-subtle);
       "
     >
-      <router-link class="stat" :to="'/me/following'">
+      <router-link
+        class="stat"
+        :to="'/me/following'"
+      >
         <span class="stat-num">{{ followTotal }}</span
         ><span class="stat-label">关注</span>
       </router-link>
-      <router-link class="stat" :to="'/me/followers'">
+      <router-link
+        class="stat"
+        :to="'/me/followers'"
+      >
         <span class="stat-num">{{ followerTotal }}</span
         ><span class="stat-label">粉丝</span>
       </router-link>
-      <router-link class="stat" :to="'/me/favorites'">
+      <router-link
+        class="stat"
+        :to="'/me/favorites'"
+      >
         <span class="stat-num">{{ favTotal }}</span
         ><span class="stat-label">收藏</span>
       </router-link>
-      <router-link class="stat" :to="'/me/history'">
+      <router-link
+        class="stat"
+        :to="'/me/history'"
+      >
         <span class="stat-num">{{ historyCount }}</span
         ><span class="stat-label">浏览</span>
       </router-link>
@@ -186,8 +206,14 @@ function handleLogout() {
       <template v-if="userStore.role === 'user'">
         <button
           class="fn-btn"
-          :disabled="statusLoading || !!statusError || userStore.userInfo?.apply_status === 'pending'"
-          style="background: var(--amber-glow); color: var(--amber); border-color: rgba(232, 168, 56, 0.2)"
+          :disabled="
+            statusLoading || !!statusError || userStore.userInfo?.apply_status === 'pending'
+          "
+          style="
+            background: var(--amber-glow);
+            color: var(--amber);
+            border-color: rgba(232, 168, 56, 0.2);
+          "
           @click="openApply"
         >
           {{
@@ -200,13 +226,25 @@ function handleLogout() {
                   : '✏️ 申请成为创作者'
           }}
         </button>
-        <p v-if="userStore.userInfo?.apply_status === 'rejected'" class="application-status">
+        <p
+          v-if="userStore.userInfo?.apply_status === 'rejected'"
+          class="application-status"
+        >
           驳回原因：{{ userStore.userInfo?.application?.reject_reason || '历史记录未保存原因' }}
         </p>
-        <button v-if="statusError" class="fn-btn" @click="refreshMe">{{ statusError }} · 重试</button>
+        <button
+          v-if="statusError"
+          class="fn-btn"
+          @click="refreshMe"
+          >{{ statusError }} · 重试</button
+        >
         <p
           v-if="applyMsg"
-          :style="{ textAlign: 'center', fontSize: '0.82rem', color: applyOk ? 'var(--green)' : 'var(--red)' }"
+          :style="{
+            textAlign: 'center',
+            fontSize: '0.82rem',
+            color: applyOk ? 'var(--green)' : 'var(--red)',
+          }"
         >
           {{ applyMsg }}
         </p>
@@ -216,17 +254,33 @@ function handleLogout() {
       <template v-if="userStore.role === 'creator' || userStore.role === 'admin'">
         <button
           class="fn-btn"
-          style="background: var(--amber-glow); color: var(--amber); border-color: rgba(232, 168, 56, 0.2)"
+          style="
+            background: var(--amber-glow);
+            color: var(--amber);
+            border-color: rgba(232, 168, 56, 0.2);
+          "
           @click="router.push('/creator/write')"
         >
           ✏️ 写攻略
         </button>
-        <button class="fn-btn" @click="router.push('/creator/posts')">📝 我的作品</button>
-        <button class="fn-btn" @click="router.push('/creator/stats')">📊 数据统计</button>
+        <button
+          class="fn-btn"
+          @click="router.push('/creator/posts')"
+          >📝 我的作品</button
+        >
+        <button
+          class="fn-btn"
+          @click="router.push('/creator/stats')"
+          >📊 数据统计</button
+        >
       </template>
 
       <!-- 深色模式（所有用户，放基本功能最下面） -->
-      <button class="fn-btn" style="display: flex; align-items: center" @click="themeSwitch?.open()">
+      <button
+        class="fn-btn"
+        style="display: flex; align-items: center"
+        @click="themeSwitch?.open()"
+      >
         <span style="flex: 1"></span>
         <span>🌓 深色模式</span>
         <span style="flex: 1; text-align: right; color: var(--text-muted); font-size: 0.8rem"
@@ -237,42 +291,92 @@ function handleLogout() {
       <!-- 管理员 -->
       <template v-if="userStore.role === 'admin'">
         <div style="height: 1px; background: var(--border-subtle); margin: 4px 0"></div>
-        <button class="fn-btn admin-entry" @click="router.push('/admin/pending')">📋 内容审核</button>
-        <button class="fn-btn admin-entry" @click="router.push('/admin/applications')">📝 创作者申请</button>
-        <button class="fn-btn admin-entry" @click="router.push('/admin/games')">🎮 游戏管理</button>
-        <button class="fn-btn admin-entry" @click="router.push('/admin/announcements')">📢 公告管理</button>
-        <button class="fn-btn admin-entry" @click="router.push('/admin/notifications-send')">🔔 系统通知</button>
-        <button class="fn-btn admin-entry" @click="router.push('/admin/users')">👥 用户管理</button>
-        <button class="fn-btn admin-entry" @click="router.push('/admin/logs')">📜 日志管理</button>
+        <button
+          class="fn-btn admin-entry"
+          @click="router.push('/admin/pending')"
+          >📋 内容审核</button
+        >
+        <button
+          class="fn-btn admin-entry"
+          @click="router.push('/admin/applications')"
+          >📝 创作者申请</button
+        >
+        <button
+          class="fn-btn admin-entry"
+          @click="router.push('/admin/games')"
+          >🎮 游戏管理</button
+        >
+        <button
+          class="fn-btn admin-entry"
+          @click="router.push('/admin/announcements')"
+          >📢 公告管理</button
+        >
+        <button
+          class="fn-btn admin-entry"
+          @click="router.push('/admin/notifications-send')"
+          >🔔 系统通知</button
+        >
+        <button
+          class="fn-btn admin-entry"
+          @click="router.push('/admin/users')"
+          >👥 用户管理</button
+        >
+        <button
+          class="fn-btn admin-entry"
+          @click="router.push('/admin/logs')"
+          >📜 日志管理</button
+        >
       </template>
     </div>
 
-    <button class="logout-btn" @click="handleLogout">退出登录</button>
+    <button
+      class="logout-btn"
+      @click="handleLogout"
+      >退出登录</button
+    >
 
     <ThemeSwitch ref="themeSwitch" />
 
     <!-- 申请创作者弹窗：填写申请理由 -->
-    <AppModal :open="Boolean(applyOpen)" title="申请成为创作者" @close="!applying && (applyOpen = false)"><template v-if="applyOpen">
-      <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px">
-        请填写你的申请理由（如擅长游戏、内容方向等），管理员审核通过后即可发布攻略
-      </div>
-      <textarea
-        v-model="applyReason"
-        class="apply-input"
-        rows="4"
-        :disabled="applying"
-        maxlength="500"
-        aria-label="申请理由"
-        placeholder="申请理由（必填，≤500 字）"
-      ></textarea>
-      <p v-if="applyMsg && !applyOk" role="alert">{{ applyMsg }}</p>
-      <div style="display: flex; gap: 8px; margin-top: 12px">
-        <button class="apply-btn" :disabled="applying" @click="applyOpen = false">取消</button>
-        <button class="apply-btn primary" :disabled="applying" @click="submitApply">
-          {{ applying ? '提交中...' : '提交申请' }}
-        </button>
-      </div>
-    </template></AppModal>
+    <AppModal
+      :open="Boolean(applyOpen)"
+      title="申请成为创作者"
+      @close="!applying && (applyOpen = false)"
+      ><template v-if="applyOpen">
+        <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px">
+          请填写你的申请理由（如擅长游戏、内容方向等），管理员审核通过后即可发布攻略
+        </div>
+        <textarea
+          v-model="applyReason"
+          class="apply-input"
+          rows="4"
+          :disabled="applying"
+          maxlength="500"
+          aria-label="申请理由"
+          placeholder="申请理由（必填，≤500 字）"
+        ></textarea>
+        <p
+          v-if="applyMsg && !applyOk"
+          role="alert"
+          >{{ applyMsg }}</p
+        >
+        <div style="display: flex; gap: 8px; margin-top: 12px">
+          <button
+            class="apply-btn"
+            :disabled="applying"
+            @click="applyOpen = false"
+            >取消</button
+          >
+          <button
+            class="apply-btn primary"
+            :disabled="applying"
+            @click="submitApply"
+          >
+            {{ applying ? '提交中...' : '提交申请' }}
+          </button>
+        </div>
+      </template></AppModal
+    >
   </div>
 </template>
 

@@ -39,8 +39,18 @@ watch(
           : 'linear-gradient(135deg, var(--amber-dim), var(--amber))',
     }"
   >
-    <span v-if="!props.src || failed" class="ua-fallback">{{ (name || '?').charAt(0) }}</span>
-    <img v-else :src="props.src" alt="" class="ua-img" @error="failed = true" />
+    <span
+      v-if="!props.src || failed"
+      class="ua-fallback"
+      >{{ (name || '?').charAt(0) }}</span
+    >
+    <img
+      v-else
+      :src="props.src"
+      alt=""
+      class="ua-img"
+      @error="failed = true"
+    />
   </span>
 </template>
 

@@ -1,0 +1,42 @@
+name: 功能建议
+description: 描述希望解决的问题及可讨论的改进方案。
+title: '[Feature] '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先描述遇到的问题，再讨论功能方案。建议应与攻略社区的实际使用场景有关，不必为了增加技术栈而引入复杂系统。
+        安全漏洞请先阅读 [安全说明](https://github.com/DDS-195/Souls-Guide-Game-Community/blob/master/SECURITY.md)，不要在公开建议中发布漏洞细节或凭证。
+  - type: checkboxes
+    id: preparation
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已检索现有 Issue，未发现相同建议。
+          required: true
+        - label: 本建议不包含敏感信息或真实用户隐私。
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 谁在什么场景遇到了什么限制？目前如何处理？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 描述期望的操作与结果；如有草图或示例，请说明与现有功能的关系。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案与取舍
+      description: 是否可以通过现有功能解决？有哪些兼容性、性能或维护成本需要考虑？
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 完成标准与补充信息
+      description: 哪些结果能说明问题已经解决？可以补充适用端、角色、关联页面或相关 Issue。

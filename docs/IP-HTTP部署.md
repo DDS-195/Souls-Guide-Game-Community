@@ -1,42 +1,59 @@
-# 无域名、无证书的IP HTTP演示部署
+# IP + HTTP 受限演示部署
 
-这是明确选择明文传输的受限演示方案，不是与HTTPS等价的生产安全方案。登录密码、令牌、内容可能被窃听或篡改；使用独立测试密码、测试数据，安全组尽量限制访问来源。不要开放真实用户注册。后台生产密钥检查、非root账号、磁盘保护、日志轮转仍生效。
+本指南是明确接受明文风险的演示方案，不与 HTTPS 等价。密码、token 和内容可能被窃听或篡改；只使用示例数据和独立密码，限制访问来源，不用于真实敏感数据。正常公开服务优先使用 [HTTPS 指南](./deployment.md)。
 
-## 环境配置
+## 1. 新安装前提
 
-参照根目录`.env.http.example`填写`.env`，替换示例密钥。不要覆盖旧部署的数据库密码、JWT或数据卷。当前服务器示例：
+需要 Linux、Docker Compose、Node.js 24。先确认没有同名容器 / 项目、80 端口不被冲突服务占用；基础配置有固定容器名，另选端口也不能解决所有冲突。
+
+如果已经部署过，先按部署指南的“已有环境升级”确认数据卷并备份，不覆盖 .env 或重新初始化业务库。
+
+## 2. 配置
+
+在新克隆的仓库根目录：
+
+```bash
+cp .env.http.example .env
+```
+
+替换全部 CHANGE_ME；至少确认：
 
 ```dotenv
 ALLOW_INSECURE_HTTP=true
-SITE_HOST=116.62.158.251
-PUBLIC_ORIGIN=http://116.62.158.251
+SITE_HOST=192.0.2.1
+PUBLIC_ORIGIN=http://192.0.2.1
 HTTP_PORT=80
 ```
 
-若另选8080端口，HTTP_PORT改为8080，同时PUBLIC_ORIGIN改为`http://116.62.158.251:8080`。但另选端口不能解决容器名称/数据卷冲突，必须先确认既有部署。
+192.0.2.1 是文档示例，必须换成自己的服务器 IPv4。若公开端口选 8080，则 HTTP_PORT=8080，PUBLIC_ORIGIN 也须包含 :8080；SITE_HOST 仍只填 IP。
 
-## 预检和部署
+数据库、JWT、统计 salt、管理员初始化和磁盘保护要求与 HTTPS 方案相同。HTTP 例外只允许传输模式，不跳过生产密钥、账号和媒体校验。
 
-当前服务器80端口已经占用，另有旧Node进程；先识别旧服务、备份数据并确定升级方案，不能直接重复启动以下命令。
-
-确认可部署后，在仓库根目录（Linux）使用：
+## 3. 构建、预检、启动
 
 ```bash
+npm ci --prefix client
+npm run build --prefix client
+export COMPOSE_PROJECT_NAME=soulsguide
 export COMPOSE_FILE=docker-compose.yml:docker-compose.prod-http.yml
 node ops/preflight.cjs --http
 docker compose config --quiet
 docker compose up -d --build
+docker compose ps
 sh ops/check.sh
 ```
 
-前端dist应提前在本地/CI使用Node24构建。不要叠加HTTPS的`docker-compose.prod.yml`，HTTP镜像不读取证书、不监听443、不强制跳HTTPS、不发送HSTS。Node24用于预检脚本；应用本身运行在容器内。
+此组合使用 nginx/Dockerfile.prod-http，不读取 TLS 证书、不监听 443、不自动跳 HTTPS、不发送 HSTS。**不要再叠加 docker-compose.prod.yml。**
 
-备份、恢复和检查脚本同样需要上述COMPOSE_FILE（并保持相同COMPOSE_PROJECT_NAME）。每次新开SSH会话或配置服务器调度器时都需明确设置，防止误用默认HTTPS组合。脚本的停服授权和恢复保护不变。
+preflight 是静态检查，不证明服务器业务可用；启动后要验证公开阅读、身份 / 权限、创作审核、私有媒体、真实视频、重启持久化和备份恢复。
 
-## 验证边界
+## 4. 维护与回退
 
-预检只验证配置，不能证明服务器可用。需在服务器执行HTTP镜像启动、首页/通知/发文/审核、真实视频及备份恢复验证。本地无Docker，CI配置检查待远端执行。
+新 SSH 会话和定时任务也要明确设置相同 COMPOSE_PROJECT_NAME / COMPOSE_FILE。备份、恢复和检查脚本的默认组合可能为 HTTPS，不能只依赖上次终端环境。
 
-前端通知请求编号改用getRandomValues生成UUID，不依赖仅安全上下文可用的randomUUID。剪贴板功能在HTTP中可能不可用，原有失败提示保留。
+- [备份与恢复说明](./deployment.md#6-备份)：存在停站窗口，恢复会覆盖数据。
+- [脚本分类](../ops/README.md)：固定日期 / 路径 / 镜像指纹的历史发布不可直接重跑。
 
-未来切回HTTPS：恢复HTTPS的PUBLIC_ORIGIN/SITE_HOST和Compose组合，移除ALLOW_INSECURE_HTTP并配置证书；不要删除数据库或上传卷。
+HTTP 下部分浏览器安全上下文功能可能受限；已有 UUID/剪贴板兼容处理不意味着 HTTP 变得安全。
+
+未来启用 HTTPS 时调整公开源和 SITE_HOST、移除 HTTP 例外并配置证书，沿用已有数据卷；不要为换协议删除数据库或 uploads。

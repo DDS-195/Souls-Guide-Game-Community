@@ -11,23 +11,23 @@ import type { Notification, NotificationType } from '../types/api'
 import { useHorizontalDrag } from '../composables/useHorizontalDrag'
 import { useSelectionIndicator } from '../composables/useSelectionIndicator'
 
-const router = useRouter(),
-  userStore = useUserStore()
-const list = ref<Notification[]>([]),
-  loading = ref(true),
-  error = ref(''),
-  notice = ref('')
-const tab = ref<'all' | 'unread'>('all'),
-  type = ref('')
+const router = useRouter()
+const userStore = useUserStore()
+const list = ref<Notification[]>([])
+const loading = ref(true)
+const error = ref('')
+const notice = ref('')
+const tab = ref<'all' | 'unread'>('all')
+const type = ref('')
 const categoryTabs = ref<HTMLElement | null>(null)
 const categoryDrag = useHorizontalDrag(categoryTabs, [type])
 const categoryIndicator = useSelectionIndicator(categoryTabs, [type])
-const detail = ref<Notification | null>(null),
-  dialog = ref<HTMLDialogElement | null>(null)
-const marking = ref(false),
-  reading = ref(false),
-  jumping = ref(false),
-  readError = ref('')
+const detail = ref<Notification | null>(null)
+const dialog = ref<HTMLDialogElement | null>(null)
+const marking = ref(false)
+const reading = ref(false)
+const jumping = ref(false)
+const readError = ref('')
 const cutoff = ref(0)
 const { page, total, pageCount, pageSize, reset, go } = usePagination(20)
 const labels: Record<NotificationType, string> = {
@@ -39,7 +39,8 @@ const labels: Record<NotificationType, string> = {
   system: '系统通知',
 }
 const system = (n: Notification) => n.type === 'audit' || n.type === 'system'
-const sender = (n: Notification) => (system(n) ? labels[n.type] : n.nickname || n.username || '已注销用户')
+const sender = (n: Notification) =>
+  system(n) ? labels[n.type] : n.nickname || n.username || '已注销用户'
 const time = (v?: string) =>
   v ? new Date(v).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }) : '—'
 const verbs: Partial<Record<NotificationType, string>> = {
@@ -49,16 +50,19 @@ const verbs: Partial<Record<NotificationType, string>> = {
   follow: '关注了你',
 }
 const shortTime = (value?: string) => {
-  if (!value) return '—'
+  if (!value) {
+    return '—'
+  }
   const date = new Date(value)
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
-  if (date.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) === today)
+  if (date.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) === today) {
     return date.toLocaleTimeString('zh-CN', {
       timeZone: 'Asia/Shanghai',
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
     })
+  }
   return date.toLocaleDateString('zh-CN', {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
@@ -71,10 +75,10 @@ function selectType(value: string) {
   filter()
 }
 const hasTarget = (n: Notification) => ['post', 'user', 'creatorship'].includes(n.target_type || '')
-let alive = true,
-  ticket = 0,
-  returnFocus: HTMLElement | null = null,
-  oldOverflow = ''
+let alive = true
+let ticket = 0
+let returnFocus: HTMLElement | null = null
+let oldOverflow = ''
 const session = userStore.token
 const current = () => alive && session === userStore.token
 async function load() {
@@ -88,7 +92,9 @@ async function load() {
       unread: tab.value === 'unread' ? 1 : undefined,
       type: type.value || undefined,
     })
-    if (!current() || id !== ticket) return
+    if (!current() || id !== ticket) {
+      return
+    }
     total.value = r.data.total
     cutoff.value = r.data.cutoff_id
     if (page.value > pageCount.value) {
@@ -98,34 +104,48 @@ async function load() {
     list.value = r.data.list
     void userStore.refreshUnread()
   } catch {
-    if (current() && id === ticket) error.value = '通知加载失败，请重试'
+    if (current() && id === ticket) {
+      error.value = '通知加载失败，请重试'
+    }
   } finally {
-    if (current() && id === ticket) loading.value = false
+    if (current() && id === ticket) {
+      loading.value = false
+    }
   }
 }
 function filter(next?: 'all' | 'unread') {
-  if (next) tab.value = next
+  if (next) {
+    tab.value = next
+  }
   reset()
   void load()
 }
 function goPage(p: number) {
-  if (!loading.value && go(p)) void load()
+  if (!loading.value && go(p)) {
+    void load()
+  }
 }
 async function markAll() {
-  if (marking.value || loading.value) return
+  if (marking.value || loading.value) {
+    return
+  }
   marking.value = true
   notice.value = ''
   userStore.invalidateUnread()
-  const bound = cutoff.value,
-    selectedType = type.value
+  const bound = cutoff.value
+  const selectedType = type.value
   try {
     await interactApi.markAllRead(bound, selectedType || undefined)
-    if (!current()) return
+    if (!current()) {
+      return
+    }
     notice.value = '已标记为已读'
     reset()
     await load()
   } catch {
-    if (current()) notice.value = '标记失败，请重试'
+    if (current()) {
+      notice.value = '标记失败，请重试'
+    }
   } finally {
     if (current()) {
       marking.value = false
@@ -134,33 +154,45 @@ async function markAll() {
   }
 }
 async function markOne(n: Notification) {
-  if (reading.value || n.is_read) return
+  if (reading.value || n.is_read) {
+    return
+  }
   reading.value = true
   readError.value = ''
   userStore.invalidateUnread()
   try {
     await interactApi.markRead(n.id)
-    if (!current()) return
+    if (!current()) {
+      return
+    }
     n.is_read = 1
     // 不移除正在阅读的条目、不重载背景列表。下次刷新或切换筛选再同步分页。
     void userStore.refreshUnread()
   } catch {
-    if (current() && detail.value?.id === n.id) readError.value = '未能标记已读，请重试'
+    if (current() && detail.value?.id === n.id) {
+      readError.value = '未能标记已读，请重试'
+    }
   } finally {
     if (current()) {
       reading.value = false
-      if (detail.value && detail.value.id !== n.id && !detail.value.is_read) void markOne(detail.value)
+      if (detail.value && detail.value.id !== n.id && !detail.value.is_read) {
+        void markOne(detail.value)
+      }
     }
   }
 }
 async function open(n: Notification) {
-  if (detail.value) return
+  if (detail.value) {
+    return
+  }
   returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   detail.value = n
   readError.value = ''
   notice.value = ''
   await nextTick()
-  if (!current()) return
+  if (!current()) {
+    return
+  }
   oldOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
   dialog.value?.showModal()
@@ -173,12 +205,16 @@ function close() {
   returnFocus?.focus({ preventScroll: true })
 }
 async function goTarget() {
-  if (!detail.value || jumping.value) return
+  if (!detail.value || jumping.value) {
+    return
+  }
   jumping.value = true
   const targetId = detail.value.id
   try {
     const r = await interactApi.getNotificationTarget(targetId)
-    if (!current() || detail.value?.id !== targetId) return
+    if (!current() || detail.value?.id !== targetId) {
+      return
+    }
     if (!r.data.path) {
       readError.value = r.data.message || '关联内容暂不可访问'
       return
@@ -187,9 +223,13 @@ async function goTarget() {
     close()
     await router.push(path)
   } catch {
-    if (current()) readError.value = '无法打开关联内容，请重试'
+    if (current()) {
+      readError.value = '无法打开关联内容，请重试'
+    }
   } finally {
-    if (current()) jumping.value = false
+    if (current()) {
+      jumping.value = false
+    }
   }
 }
 onMounted(() => void load())
@@ -208,7 +248,9 @@ onBeforeUnmount(() => {
     <header class="heading">
       <div class="title-line">
         <h2>消息通知</h2>
-        <span v-if="userStore.unreadCount" class="count"
+        <span
+          v-if="userStore.unreadCount"
+          class="count"
           >{{ userStore.unreadCount > 99 ? '99+' : userStore.unreadCount }} 条未读</span
         >
       </div>
@@ -236,16 +278,43 @@ onBeforeUnmount(() => {
         <button
           class="quiet-button"
           :disabled="!cutoff || marking || loading"
-          :title="type ? '将当前类型截至本次查询的通知标为已读' : '将截至本次查询的通知标为已读，新消息不受影响'"
+          :title="
+            type
+              ? '将当前类型截至本次查询的通知标为已读'
+              : '将截至本次查询的通知标为已读，新消息不受影响'
+          "
           @click="markAll"
         >
           {{ marking ? '处理中…' : type ? '此类已读' : '全部已读' }}
         </button>
       </div>
     </header>
-    <nav ref="categoryTabs" class="category-tabs" :class="{ 'is-dragging': categoryDrag.dragging.value, 'has-indicator': categoryIndicator.ready.value }" aria-label="通知分类，可横向拖动" @pointerdown="categoryDrag.start" @click.capture="categoryDrag.guardClick" @focusin="categoryDrag.focus" @dragstart.prevent>
-      <span v-if="categoryIndicator.ready.value" class="selection-indicator" :class="{ 'is-moving': categoryIndicator.moving.value }" :style="categoryIndicator.style.value" aria-hidden="true" />
-      <button :aria-pressed="!type" :class="{ active: !type }" @click="selectType('')"><span>全部</span></button>
+    <nav
+      ref="categoryTabs"
+      class="category-tabs"
+      :class="{
+        'is-dragging': categoryDrag.dragging.value,
+        'has-indicator': categoryIndicator.ready.value,
+      }"
+      aria-label="通知分类，可横向拖动"
+      @pointerdown="categoryDrag.start"
+      @click.capture="categoryDrag.guardClick"
+      @focusin="categoryDrag.focus"
+      @dragstart.prevent
+    >
+      <span
+        v-if="categoryIndicator.ready.value"
+        class="selection-indicator"
+        :class="{ 'is-moving': categoryIndicator.moving.value }"
+        :style="categoryIndicator.style.value"
+        aria-hidden="true"
+      />
+      <button
+        :aria-pressed="!type"
+        :class="{ active: !type }"
+        @click="selectType('')"
+        ><span>全部</span></button
+      >
       <button
         v-for="(label, value) in labels"
         :key="value"
@@ -266,7 +335,12 @@ onBeforeUnmount(() => {
         />只看未读</label
       >
     </div>
-    <p v-if="notice" role="status" class="notice">{{ notice }}</p>
+    <p
+      v-if="notice"
+      role="status"
+      class="notice"
+      >{{ notice }}</p
+    >
     <AppEmpty
       v-if="loading || error || !list.length"
       :loading="loading"
@@ -276,9 +350,18 @@ onBeforeUnmount(() => {
     />
     <template v-else>
       <div class="notification-list">
-        <button v-for="n in list" :key="n.id" class="notification-row" :class="{ unread: !n.is_read }" @click="open(n)">
+        <button
+          v-for="n in list"
+          :key="n.id"
+          class="notification-row"
+          :class="{ unread: !n.is_read }"
+          @click="open(n)"
+        >
           <span class="avatar-wrap">
-            <span v-if="system(n)" class="system-avatar">
+            <span
+              v-if="system(n)"
+              class="system-avatar"
+            >
               <svg
                 v-if="n.type === 'audit'"
                 width="21"
@@ -305,23 +388,56 @@ onBeforeUnmount(() => {
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
               </svg>
             </span>
-            <UserAvatar v-else :src="n.avatar" :name="sender(n)" :size="40" />
-            <span v-if="!n.is_read" class="unread-dot" aria-label="未读"></span>
+            <UserAvatar
+              v-else
+              :src="n.avatar"
+              :name="sender(n)"
+              :size="40"
+            />
+            <span
+              v-if="!n.is_read"
+              class="unread-dot"
+              aria-label="未读"
+            ></span>
           </span>
           <span class="row-body">
             <span class="row-heading"
               ><span class="headline"
                 ><strong>{{ sender(n) }}</strong
-                ><span v-if="!system(n)" class="verb">{{ verbs[n.type] }}</span></span
-              ><time :datetime="n.created_at" :title="time(n.created_at)">{{ shortTime(n.created_at) }}</time></span
+                ><span
+                  v-if="!system(n)"
+                  class="verb"
+                  >{{ verbs[n.type] }}</span
+                ></span
+              ><time
+                :datetime="n.created_at"
+                :title="time(n.created_at)"
+                >{{ shortTime(n.created_at) }}</time
+              ></span
             >
-            <span v-if="system(n)" class="content">{{ n.content }}</span>
-            <span v-else-if="n.type === 'comment' || n.type === 'reply'" class="reply-preview">{{ n.content }}</span>
-            <span v-if="n.context_title" class="context">{{ n.context_title }}</span>
+            <span
+              v-if="system(n)"
+              class="content"
+              >{{ n.content }}</span
+            >
+            <span
+              v-else-if="n.type === 'comment' || n.type === 'reply'"
+              class="reply-preview"
+              >{{ n.content }}</span
+            >
+            <span
+              v-if="n.context_title"
+              class="context"
+              >{{ n.context_title }}</span
+            >
           </span>
         </button>
       </div>
-      <AppPagination :page="page" :page-count="pageCount" @change="goPage" />
+      <AppPagination
+        :page="page"
+        :page-count="pageCount"
+        @change="goPage"
+      />
     </template>
     <Teleport to="body"
       ><dialog
@@ -335,24 +451,56 @@ onBeforeUnmount(() => {
           }
         "
       >
-        <div v-if="detail" class="dialog-body">
+        <div
+          v-if="detail"
+          class="dialog-body"
+        >
           <header>
             <div>
               <h2 id="notification-title">{{ labels[detail.type] }}</h2>
-              <p>{{ system(detail) ? '系统发送' : sender(detail) }} · {{ time(detail.created_at) }}</p>
+              <p
+                >{{ system(detail) ? '系统发送' : sender(detail) }} ·
+                {{ time(detail.created_at) }}</p
+              >
             </div>
-            <button aria-label="关闭通知详情" autofocus @click="close">×</button>
+            <button
+              aria-label="关闭通知详情"
+              autofocus
+              @click="close"
+              >×</button
+            >
           </header>
-          <p v-if="detail.context_title" class="detail-context">{{ detail.context_title }}</p>
+          <p
+            v-if="detail.context_title"
+            class="detail-context"
+            >{{ detail.context_title }}</p
+          >
           <p class="detail-content">{{ detail.content }}</p>
-          <p v-if="hasTarget(detail) && !detail.target_available" class="notice">
+          <p
+            v-if="hasTarget(detail) && !detail.target_available"
+            class="notice"
+          >
             关联内容可能已删除或暂不可访问，打开时将再次检查。
           </p>
-          <p v-if="readError" role="alert" class="notice">{{ readError }}</p>
+          <p
+            v-if="readError"
+            role="alert"
+            class="notice"
+            >{{ readError }}</p
+          >
           <div class="dialog-actions">
-            <button v-if="!detail.is_read" :disabled="reading" @click="markOne(detail)">
+            <button
+              v-if="!detail.is_read"
+              :disabled="reading"
+              @click="markOne(detail)"
+            >
               {{ reading ? '正在标记已读…' : '重试标记已读' }}</button
-            ><button v-if="hasTarget(detail)" class="primary" :disabled="jumping" @click="goTarget">
+            ><button
+              v-if="hasTarget(detail)"
+              class="primary"
+              :disabled="jumping"
+              @click="goTarget"
+            >
               {{
                 jumping
                   ? '检查关联内容…'
@@ -453,11 +601,22 @@ input:focus-visible {
   user-select: none;
   cursor: grab;
 }
-.category-tabs::-webkit-scrollbar { display:none; }
-.category-tabs .selection-indicator { display:none; }
-.category-tabs button { cursor:grab; }
-.category-tabs.is-dragging, .category-tabs.is-dragging button { cursor:grabbing; }
-.category-tabs button:focus-visible { outline-offset:-2px; }
+.category-tabs::-webkit-scrollbar {
+  display: none;
+}
+.category-tabs .selection-indicator {
+  display: none;
+}
+.category-tabs button {
+  cursor: grab;
+}
+.category-tabs.is-dragging,
+.category-tabs.is-dragging button {
+  cursor: grabbing;
+}
+.category-tabs button:focus-visible {
+  outline-offset: -2px;
+}
 .category-tabs button {
   position: relative;
   flex-shrink: 0;
@@ -684,13 +843,45 @@ time {
   border-color: var(--amber);
 }
 @media (max-width: 767px) {
-  .category-tabs { gap:6px; padding:4px 0; border-bottom:0; }
-  .category-tabs button { padding:7px 14px; min-height:34px; border:1px solid var(--border-subtle); border-radius:20px; background:var(--bg-card); font-size:.8rem; white-space:nowrap; transition:color 180ms ease, background-color 180ms ease, border-color 180ms ease; }
-  .category-tabs button > span { position:relative; z-index:2; }
-  .category-tabs button.active { color:var(--on-amber); background:var(--amber); border-color:var(--amber); font-weight:500; }
-  .category-tabs button.active::after { display:none; }
-  .category-tabs.has-indicator button.active { background:transparent; border-color:transparent; }
-  .category-tabs .selection-indicator { display:block; z-index:1; }
+  .category-tabs {
+    gap: 6px;
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+  .category-tabs button {
+    padding: 7px 14px;
+    min-height: 34px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    background: var(--bg-card);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
+  .category-tabs button > span {
+    position: relative;
+    z-index: 2;
+  }
+  .category-tabs button.active {
+    color: var(--on-amber);
+    background: var(--amber);
+    border-color: var(--amber);
+    font-weight: 500;
+  }
+  .category-tabs button.active::after {
+    display: none;
+  }
+  .category-tabs.has-indicator button.active {
+    background: transparent;
+    border-color: transparent;
+  }
+  .category-tabs .selection-indicator {
+    display: block;
+    z-index: 1;
+  }
 }
 @media (max-width: 520px) {
   .notifications-page {
@@ -731,7 +922,11 @@ time {
     padding: 20px;
   }
 }
-@media (prefers-reduced-motion: reduce) { .category-tabs button { transition:none; } }
+@media (prefers-reduced-motion: reduce) {
+  .category-tabs button {
+    transition: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .notification-dialog[open] {
     animation: appear 0.16s ease-out;

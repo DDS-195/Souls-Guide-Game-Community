@@ -66,13 +66,20 @@ let trendChart: ECharts | null = null
 let resizeObserver: ResizeObserver | null = null
 
 const overviewItems = computed(() => {
-  if (!stats.value) return []
+  if (!stats.value) {
+    return []
+  }
   const p = stats.value.period
   return [
     { label: '阅读人数', value: p.uv, key: 'uv' as const, percent: false },
     { label: '净增收藏', value: p.favorites_net, key: 'favorites_net' as const, percent: false },
     { label: '净增粉丝', value: p.followers_net, key: 'followers_net' as const, percent: false },
-    { label: '阅读用户互动率', value: p.engagement_rate, key: 'engagement_rate' as const, percent: true },
+    {
+      label: '阅读用户互动率',
+      value: p.engagement_rate,
+      key: 'engagement_rate' as const,
+      percent: true,
+    },
   ]
 })
 const snapshotItems = computed(() => {
@@ -88,45 +95,73 @@ const snapshotItems = computed(() => {
       ] as const)
     : []
 })
-const visiblePosts = computed(() => stats.value?.top_posts.slice(0, showAllPosts.value ? 10 : 5) || [])
+const visiblePosts = computed(
+  () => stats.value?.top_posts.slice(0, showAllPosts.value ? 10 : 5) || [],
+)
 const appliedScope = computed(() => {
   const f = stats.value?.meta.filters
-  if (!f) return ''
-  return [f.game_id ? games.value.find((g) => g.id === f.game_id)?.name || '已选游戏' : '', f.category]
+  if (!f) {
+    return ''
+  }
+  return [
+    f.game_id ? games.value.find((g) => g.id === f.game_id)?.name || '已选游戏' : '',
+    f.category,
+  ]
     .filter(Boolean)
     .join(' · ')
 })
-const extraRankColumn = computed(() => ['pv', 'likes_added', 'comments_added'].includes(rankBy.value))
+const extraRankColumn = computed(() =>
+  ['pv', 'likes_added', 'comments_added'].includes(rankBy.value),
+)
 const comparisonComplete = computed(() => {
-  if (!stats.value) return false
+  if (!stats.value) {
+    return false
+  }
   const { from, to, data_since } = stats.value.meta
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1
   return shiftDate(from, -days) >= data_since
 })
 
 function comparisonText(key: CreatorTrendMetric | 'engagement_rate') {
-  if (!stats.value) return ''
-  if (!comparisonComplete.value) return '上期记录不完整，暂不比较'
+  if (!stats.value) {
+    return ''
+  }
+  if (!comparisonComplete.value) {
+    return '上期记录不完整，暂不比较'
+  }
   const item = stats.value.comparison[key]
   const diff = item.current - item.previous
-  if (key === 'engagement_rate') return `较上期 ${diff > 0 ? '+' : ''}${diff.toFixed(2)} 个百分点`
-  if (key !== 'pv' && key !== 'uv') return `较上期 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}`
-  if (item.change_percent === null) return '上期为 0，暂无增幅'
+  if (key === 'engagement_rate') {
+    return `较上期 ${diff > 0 ? '+' : ''}${diff.toFixed(2)} 个百分点`
+  }
+  if (key !== 'pv' && key !== 'uv') {
+    return `较上期 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}`
+  }
+  if (item.change_percent === null) {
+    return '上期为 0，暂无增幅'
+  }
   return `较上期 ${item.change_percent > 0 ? '+' : ''}${item.change_percent}%`
 }
 function comparisonClass(key: CreatorTrendMetric | 'engagement_rate') {
-  if (!comparisonComplete.value) return ''
+  if (!comparisonComplete.value) {
+    return ''
+  }
   const c = stats.value?.comparison[key]
   return c && c.current !== c.previous ? (c.current > c.previous ? 'positive' : 'negative') : ''
 }
 function isPreset(days: number) {
-  return stats.value?.meta.to === today.value && stats.value.meta.from === shiftDate(today.value, 1 - days)
+  return (
+    stats.value?.meta.to === today.value &&
+    stats.value.meta.from === shiftDate(today.value, 1 - days)
+  )
 }
 
 function renderTrend() {
   const css = getComputedStyle(document.documentElement)
   const color = (name: string) => css.getPropertyValue(name).trim()
-  if (!trendRef.value || !stats.value) return
+  if (!trendRef.value || !stats.value) {
+    return
+  }
   trendChart ||= echarts.init(trendRef.value)
   const rows = stats.value.trend
   trendChart.setOption(
@@ -213,12 +248,18 @@ async function loadStats(applyDraft = false) {
   error.value = ''
   try {
     const response = await creatorApi.getStats({ ...query, rank_by: rankBy.value })
-    if (currentRequest !== requestId) return
+    if (currentRequest !== requestId) {
+      return
+    }
     stats.value = response.data
     showAllPosts.value = false
-    if (applyDraft) filtersOpen.value = false
+    if (applyDraft) {
+      filtersOpen.value = false
+    }
   } catch (e) {
-    if (currentRequest === requestId) error.value = errorMessage(e, '统计暂不可用，请稍后重试')
+    if (currentRequest === requestId) {
+      error.value = errorMessage(e, '统计暂不可用，请稍后重试')
+    }
   } finally {
     if (currentRequest === requestId) {
       loading.value = false
@@ -280,18 +321,45 @@ onBeforeUnmount(() => {
         >
           近 {{ days }} 天
         </button>
-        <button :aria-expanded="filtersOpen" aria-controls="stats-filters" :disabled="loading" @click="openFilters">
+        <button
+          :aria-expanded="filtersOpen"
+          aria-controls="stats-filters"
+          :disabled="loading"
+          @click="openFilters"
+        >
           筛选{{ appliedScope ? ' · 已启用' : '' }}
         </button>
       </div>
     </header>
-    <form v-if="filtersOpen" id="stats-filters" class="panel filters" @submit.prevent="loadStats(true)">
-      <label>开始日期<input v-model="from" type="date" :max="today" required /></label>
-      <label>结束日期<input v-model="to" type="date" :min="from" :max="today" required /></label>
+    <form
+      v-if="filtersOpen"
+      id="stats-filters"
+      class="panel filters"
+      @submit.prevent="loadStats(true)"
+    >
+      <label
+        >开始日期<input
+          v-model="from"
+          type="date"
+          :max="today"
+          required
+      /></label>
+      <label
+        >结束日期<input
+          v-model="to"
+          type="date"
+          :min="from"
+          :max="today"
+          required
+      /></label>
       <label
         >游戏<select v-model="gameId">
           <option value="">全部游戏</option>
-          <option v-for="g in games" :key="g.id" :value="String(g.id)">
+          <option
+            v-for="g in games"
+            :key="g.id"
+            :value="String(g.id)"
+          >
             {{ g.name }}{{ g.status !== 1 ? '（已停用）' : '' }}
           </option>
         </select></label
@@ -299,40 +367,93 @@ onBeforeUnmount(() => {
       <label
         >分类<select v-model="category">
           <option value="">全部分类</option>
-          <option v-for="c in CATEGORIES" :key="c">{{ c }}</option>
+          <option
+            v-for="c in CATEGORIES"
+            :key="c"
+            >{{ c }}</option
+          >
         </select></label
       >
-      <button type="submit" class="active" :disabled="loading">应用筛选</button>
-      <p v-if="gamesError" class="filter-message">游戏选项加载失败，可继续按日期与分类查询。</p>
-      <p v-if="filterError" class="filter-message negative" role="alert">{{ filterError }}</p>
+      <button
+        type="submit"
+        class="active"
+        :disabled="loading"
+        >应用筛选</button
+      >
+      <p
+        v-if="gamesError"
+        class="filter-message"
+        >游戏选项加载失败，可继续按日期与分类查询。</p
+      >
+      <p
+        v-if="filterError"
+        class="filter-message negative"
+        role="alert"
+        >{{ filterError }}</p
+      >
     </form>
-    <div v-if="loading" class="state" role="status">加载中…</div>
-    <div v-else-if="error" class="state" role="alert">
+    <div
+      v-if="loading"
+      class="state"
+      role="status"
+      >加载中…</div
+    >
+    <div
+      v-else-if="error"
+      class="state"
+      role="alert"
+    >
       <p>{{ error }}</p>
       <button @click="loadStats(filtersOpen)">重新加载</button>
     </div>
     <template v-else-if="stats">
       <p class="scope">
-        {{ stats.meta.from }} 至 {{ stats.meta.to }}<span v-if="appliedScope"> · {{ appliedScope }}</span>
+        {{ stats.meta.from }} 至
+        {{ stats.meta.to
+        }}<span v-if="appliedScope"> · {{ appliedScope }}</span>
       </p>
-      <p v-if="!stats.meta.has_complete_history" class="notice">
+      <p
+        v-if="!stats.meta.has_complete_history"
+        class="notice"
+      >
         数据自 {{ stats.meta.data_since }} 起记录，所选时段存在历史缺口，趋势与上期比较可能不完整。
       </p>
-      <section class="overview" aria-label="核心指标">
-        <article v-for="item in overviewItems" :key="item.key" class="panel metric">
+      <section
+        class="overview"
+        aria-label="核心指标"
+      >
+        <article
+          v-for="item in overviewItems"
+          :key="item.key"
+          class="panel metric"
+        >
           <h3>{{ item.label }}</h3>
           <strong>{{
-            item.percent && !stats.period.uv ? '—' : item.value.toLocaleString() + (item.percent ? '%' : '')
+            item.percent && !stats.period.uv
+              ? '—'
+              : item.value.toLocaleString() + (item.percent ? '%' : '')
           }}</strong>
           <p v-if="item.percent && !stats.period.uv">暂无阅读，暂不计算</p>
-          <p v-else :class="comparisonClass(item.key)">{{ comparisonText(item.key) }}</p>
+          <p
+            v-else
+            :class="comparisonClass(item.key)"
+            >{{ comparisonText(item.key) }}</p
+          >
         </article>
       </section>
       <section class="panel section">
         <div class="section-heading">
           <h3>数据趋势</h3>
-          <select v-model="trendMetric" aria-label="趋势指标">
-            <option v-for="(label, key) in TREND_METRICS" :key="key" :value="key">{{ label }}</option>
+          <select
+            v-model="trendMetric"
+            aria-label="趋势指标"
+          >
+            <option
+              v-for="(label, key) in TREND_METRICS"
+              :key="key"
+              :value="key"
+              >{{ label }}</option
+            >
           </select>
         </div>
         <p class="hint">
@@ -344,18 +465,35 @@ onBeforeUnmount(() => {
                 : '净增 = 新增 − 取消或删除。'
           }}
         </p>
-        <div ref="trendRef" class="trend" role="img" :aria-label="`${TREND_METRICS[trendMetric]}每日趋势`"></div>
+        <div
+          ref="trendRef"
+          class="trend"
+          role="img"
+          :aria-label="`${TREND_METRICS[trendMetric]}每日趋势`"
+        ></div>
       </section>
       <section class="panel section">
         <div class="section-heading">
           <h3>
             文章表现 <small>Top {{ showAllPosts ? 10 : 5 }}</small>
           </h3>
-          <select v-model="rankBy" aria-label="文章排序指标" @change="loadStats()">
-            <option v-for="(label, key) in RANK_METRICS" :key="key" :value="key">按{{ label }}排序</option>
+          <select
+            v-model="rankBy"
+            aria-label="文章排序指标"
+            @change="loadStats()"
+          >
+            <option
+              v-for="(label, key) in RANK_METRICS"
+              :key="key"
+              :value="key"
+              >按{{ label }}排序</option
+            >
           </select>
         </div>
-        <div v-if="visiblePosts.length" class="table-scroll">
+        <div
+          v-if="visiblePosts.length"
+          class="table-scroll"
+        >
           <table>
             <thead>
               <tr>
@@ -367,7 +505,10 @@ onBeforeUnmount(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="post in visiblePosts" :key="post.id">
+              <tr
+                v-for="post in visiblePosts"
+                :key="post.id"
+              >
                 <td>
                   <router-link :to="`/post/${post.id}`">{{ post.title }}</router-link>
                 </td>
@@ -379,17 +520,30 @@ onBeforeUnmount(() => {
             </tbody>
           </table>
         </div>
-        <p v-else class="state">暂无符合筛选条件的已发布文章</p>
+        <p
+          v-else
+          class="state"
+          >暂无符合筛选条件的已发布文章</p
+        >
         <p class="hint">仅比较所选周期；阅读人数较少时，互动率容易波动，请结合人数判断。</p>
-        <button v-if="stats.top_posts.length > 5" class="more" @click="showAllPosts = !showAllPosts">
+        <button
+          v-if="stats.top_posts.length > 5"
+          class="more"
+          @click="showAllPosts = !showAllPosts"
+        >
           {{ showAllPosts ? '收起至 Top 5' : '展开 Top 10' }}
         </button>
       </section>
       <section class="panel secondary">
         <h3>累计概况</h3>
-        <p class="hint">以下为当前状态，不受所选日期限制；文章及互动按当前发布状态与内容筛选统计。</p>
+        <p class="hint"
+          >以下为当前状态，不受所选日期限制；文章及互动按当前发布状态与内容筛选统计。</p
+        >
         <div class="snapshots">
-          <div v-for="[label, value] in snapshotItems" :key="label">
+          <div
+            v-for="[label, value] in snapshotItems"
+            :key="label"
+          >
             <span>{{ label }}</span
             ><b>{{ value.toLocaleString() }}</b>
           </div>

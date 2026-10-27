@@ -5,7 +5,7 @@ import { resolve } from 'path'
 export default defineConfig({
   plugins: [vue()],
   build: {
-    // TinyMCE 是仅桌面写作页按需加载的独立异步包（gzip 约 430 KiB）；
+    // TinyMCE 仅在写作页按需加载，桌面和手机复用该异步组件（gzip 约 430 KiB）；
     // 初始包不受影响，超过当前编辑器体量的异常增长仍会触发告警。
     chunkSizeWarningLimit: 1300,
   },

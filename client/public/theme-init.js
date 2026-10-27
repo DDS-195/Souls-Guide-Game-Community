@@ -6,5 +6,5 @@
   } catch (_) {}
   document.documentElement.classList.toggle('light-theme', !dark)
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-  document.documentElement.style.backgroundColor = dark ? '#0a0e14' : '#f5f0e8'
+  document.documentElement.style.backgroundColor = dark ? '#111411' : '#f5f4ed'
 })()

@@ -16,10 +16,14 @@ import { ref, onScopeDispose } from 'vue'
 export function useLatestRequest() {
   const seq = ref(0)
   let controller = new AbortController()
-  onScopeDispose(() => { seq.value++; controller.abort() })
+  onScopeDispose(() => {
+    seq.value++
+    controller.abort()
+  })
 
   /** 发起新请求：递增序号并返回本次请求的代号 */
   function next(): number {
+    // Abort 负责释放旧请求资源，序号比较仍负责兜底无法及时取消的响应。
     controller.abort()
     controller = new AbortController()
     return ++seq.value

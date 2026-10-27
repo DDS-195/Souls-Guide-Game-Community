@@ -6,10 +6,17 @@ import { mediaApi } from '../api'
 import { compressImage } from '../utils/image'
 import { useTheme } from '../utils/theme'
 defineProps<{ disabled?: boolean }>()
-const emit = defineEmits<{ (e: 'busy', value: boolean): void; (e: 'ready', value: boolean): void }>()
+const emit = defineEmits<{
+  (e: 'busy', value: boolean): void
+  (e: 'ready', value: boolean): void
+}>()
 let pendingImages = 0
 let alive = true
-onBeforeUnmount(() => { alive = false; emit('busy', false); emit('ready', false) })
+onBeforeUnmount(() => {
+  alive = false
+  emit('busy', false)
+  emit('ready', false)
+})
 
 // 桌面与手机复用一个实例，旋转屏幕不会卸载正文或中断上传；仅在写作页异步加载。
 import 'tinymce/tinymce'
@@ -33,7 +40,9 @@ const model = defineModel<string>({ required: true })
 const { isDark } = useTheme()
 let activeEditor: TinyEditor | null = null
 function applyEditorTheme() {
-  if (!activeEditor?.initialized) return
+  if (!activeEditor?.initialized) {
+    return
+  }
   const doc = activeEditor.getDoc()
   let style = doc.getElementById('souls-guide-theme') as HTMLStyleElement | null
   if (!style) {
@@ -88,9 +97,16 @@ const contentStyleLight = [
 const editorInit: RawEditorOptions = {
   setup: (editor) => {
     activeEditor = editor
-    editor.on('init', () => { applyEditorTheme(); if (alive) emit('ready', true) })
+    editor.on('init', () => {
+      applyEditorTheme()
+      if (alive) {
+        emit('ready', true)
+      }
+    })
     editor.on('remove', () => {
-      if (activeEditor === editor) activeEditor = null
+      if (activeEditor === editor) {
+        activeEditor = null
+      }
     })
   },
   height: 480,
@@ -113,24 +129,37 @@ const editorInit: RawEditorOptions = {
   },
   // 直接选择设备相册，不要求手机作者手工输入图片 URL。
   image_uploadtab: true,
-  content_style: [editorContentCss, documentContentCss, isDark.value ? contentStyleDark : contentStyleLight].join('\n'),
+  content_style: [
+    editorContentCss,
+    documentContentCss,
+    isDark.value ? contentStyleDark : contentStyleLight,
+  ].join('\n'),
   images_upload_handler: async (blobInfo) => {
     pendingImages++
     emit('busy', true)
     try {
-    const blob = blobInfo.blob()
-    const file = new File([blob], blobInfo.filename() || 'image.png', { type: blob.type || 'image/png' })
-    const compressed = await compressImage(file, { maxWidth: 1920, quality: 0.8 })
-    const res = await mediaApi.uploadImage(compressed)
-    return res.data.url
+      const blob = blobInfo.blob()
+      const file = new File([blob], blobInfo.filename() || 'image.png', {
+        type: blob.type || 'image/png',
+      })
+      const compressed = await compressImage(file, { maxWidth: 1920, quality: 0.8 })
+      const res = await mediaApi.uploadImage(compressed)
+      return res.data.url
     } finally {
       pendingImages--
-      if (alive) emit('busy', pendingImages > 0)
+      if (alive) {
+        emit('busy', pendingImages > 0)
+      }
     }
   },
 }
 </script>
 
 <template>
-  <Editor v-model="model" :init="editorInit" :disabled="disabled" license-key="gpl" />
+  <Editor
+    v-model="model"
+    :init="editorInit"
+    :disabled="disabled"
+    license-key="gpl"
+  />
 </template>

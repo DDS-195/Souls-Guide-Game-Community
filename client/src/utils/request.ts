@@ -22,7 +22,11 @@ request.interceptors.response.use(
   (res) => {
     const store = useUserStore()
     const grant = res.headers['x-media-grant']
-    const currentSession = res.config.url !== '/users/login' && store.token && safeStorage.getItem('token') === store.token && res.config.headers.Authorization === `Bearer ${store.token}`
+    const currentSession =
+      res.config.url !== '/users/login' &&
+      store.token &&
+      safeStorage.getItem('token') === store.token &&
+      res.config.headers.Authorization === `Bearer ${store.token}`
     if (typeof grant === 'string' && /^[A-Za-z0-9_.-]+$/.test(grant) && currentSession) {
       document.cookie = `sg_media=${grant}; Path=/uploads; Max-Age=900; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`
     }
@@ -35,7 +39,9 @@ request.interceptors.response.use(
       if (userStore.token && sentToken === `Bearer ${userStore.token}`) {
         const redirect = router.currentRoute.value.fullPath
         userStore.logout()
-        if (router.currentRoute.value.path !== '/login') router.push({ path: '/login', query: { redirect } })
+        if (router.currentRoute.value.path !== '/login') {
+          router.push({ path: '/login', query: { redirect } })
+        }
       }
     }
     return Promise.reject(err)

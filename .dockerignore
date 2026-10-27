@@ -1,8 +1,37 @@
-# nginx 镜像构建上下文过滤（context = 项目根）
-# 注意：client/dist 必须保留（nginx/Dockerfile 要 COPY）
+# 根构建上下文：用于 Nginx 及受控增量镜像。
+# client/dist 必须保留；Nginx Dockerfile 复制已经构建的前端产物。
+.git
+**/.git
 **/node_modules
 **/logs
 **/uploads
-.env
-server/.env
-npm-debug.log*
+.artifacts
+**/.artifacts
+
+# 真实环境、私钥和备份不得进入构建上下文；示例配置可以保留。
+**/.env
+**/.env.*
+**/.test-env
+!**/.env.example
+!.env.example
+!.env.http.example
+nginx/certs
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/backups
+**/*.sql.gz
+**/*.tar.gz
+**/*.tgz
+
+# 本机编辑器、代理工作目录和临时日志，不影响源码、测试、SQL 或运维脚本。
+**/.vscode
+**/.idea
+**/.codex
+**/.agents
+**/.deploy-tools
+**/.DS_Store
+**/Thumbs.db
+**/*.tsbuildinfo
+**/*-debug.log*

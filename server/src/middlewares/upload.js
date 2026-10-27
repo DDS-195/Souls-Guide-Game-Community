@@ -9,14 +9,18 @@ const IMAGE_ROOT = path.join(__dirname, '..', '..', 'uploads', 'images')
 const imageStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     const now = new Date()
-    const dir = path.join(IMAGE_ROOT, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'))
+    const dir = path.join(
+      IMAGE_ROOT,
+      String(now.getFullYear()),
+      String(now.getMonth() + 1).padStart(2, '0'),
+    )
     fs.mkdirSync(dir, { recursive: true })
     cb(null, dir)
   },
   filename: (req, file, cb) => {
     const unique = crypto.randomBytes(8).toString('hex')
     cb(null, `${Date.now()}-${unique}${path.extname(file.originalname)}`)
-  }
+  },
 })
 
 const imageFilter = (req, file, cb) => {
@@ -25,7 +29,10 @@ const imageFilter = (req, file, cb) => {
   // mimetype 缺失但扩展名在白名单 → 放行；安全边界 = 扩展名白名单不变（同视频模块 videoUpload.js）
   if (allowed.includes(file.mimetype)) {
     cb(null, true)
-  } else if (file.mimetype === 'application/octet-stream' && ALLOWED_IMAGE_EXT.includes(path.extname(file.originalname).toLowerCase())) {
+  } else if (
+    file.mimetype === 'application/octet-stream' &&
+    ALLOWED_IMAGE_EXT.includes(path.extname(file.originalname).toLowerCase())
+  ) {
     cb(null, true)
   } else {
     cb(new Error('只允许上传 jpg/png/gif/webp 格式')) // 前缀「只允许上传」与 errorHandler 400 分类规则对齐（同视频模块 videoUpload.js）
@@ -41,7 +48,7 @@ const ALLOWED_IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.gif', '.webp']
 const uploadImage = multer({
   storage: imageStorage,
   fileFilter: imageFilter,
-  limits: { fileSize: IMAGE_LIMIT }
+  limits: { fileSize: IMAGE_LIMIT },
 })
 
 module.exports = uploadImage

@@ -26,12 +26,23 @@ function errorHandler(err, req, res, next) {
   }
 
   if (err.statusCode && err.statusCode < 500) {
-    return res.status(err.statusCode).json({ code: err.code || err.statusCode, message: err.message, data: null })
+    return res
+      .status(err.statusCode)
+      .json({ code: err.code || err.statusCode, message: err.message, data: null })
   }
 
-  // 500：写错误日志（含堆栈 + 请求上下文），再响应
+  // 5xx：写错误日志（含堆栈 + 请求上下文），再响应。
   const line = `[${new Date().toISOString()}] [${req.id || '-'}] ${req.method} ${safePath(req.originalUrl)}\n${redact(err.stack || err.message)}\n`
   errorWriter.write(line)
+
+  // 容量保护和停机中的任务允许稍后重试；不把内部路径或原始错误返回给客户端。
+  if (err.statusCode === 503) {
+    return res.status(503).set('Retry-After', '10').json({
+      code: 503,
+      message: '服务暂时不可用，请稍后重试',
+      data: null,
+    })
+  }
 
   res.status(500).json({
     code: 500,

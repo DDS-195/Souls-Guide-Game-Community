@@ -13,3 +13,30 @@ server/uploads/
 client/dist/
 nginx/certs/
 .artifacts/
+
+# 本机生成记录和历史素材源路径；实际 assets 与公开 payload 仍保留。
+ops/article-illustrations-20261004/generated/
+ops/content-20261004/generated.json
+
+# 运行产物、备份、编辑器缓存和凭证，不影响 schema/migration 源文件。
+backups/
+**/backups/
+coverage/
+**/coverage/
+*.log
+*-debug.log*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sql.gz
+*.tar.gz
+*.tgz
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.codex/
+.agents/
+.aws/
+.deploy-tools/

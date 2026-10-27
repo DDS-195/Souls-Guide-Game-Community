@@ -121,7 +121,10 @@ export interface MediaItem {
   type: 'image' | 'video'
   sort_order: number
 }
-export interface VideoChapter { seconds: number; title: string }
+export interface VideoChapter {
+  seconds: number
+  title: string
+}
 export interface GuideInfo {
   summary: string
   game_version: string
@@ -322,9 +325,11 @@ export interface OperationLog {
 
 // ================= 统计 =================
 
-export type CreatorRankMetric = 'pv' | 'uv' | 'likes_added' | 'favorites_added' | 'comments_added' | 'engagement_rate'
+export type CreatorRankMetric =
+  'pv' | 'uv' | 'likes_added' | 'favorites_added' | 'comments_added' | 'engagement_rate'
 
-export type CreatorTrendMetric = 'pv' | 'uv' | 'likes_net' | 'favorites_net' | 'comments_net' | 'followers_net'
+export type CreatorTrendMetric =
+  'pv' | 'uv' | 'likes_net' | 'favorites_net' | 'comments_net' | 'followers_net'
 
 export interface CreatorStatsQuery {
   from?: string
@@ -389,7 +394,12 @@ export interface CreatorStats {
     data_since: string
     has_complete_history: boolean
     definitions_version: '2.1'
-    filters: { game_id: number | null; category: string | null; post_id: number | null; rank_by: CreatorRankMetric }
+    filters: {
+      game_id: number | null
+      category: string | null
+      post_id: number | null
+      rank_by: CreatorRankMetric
+    }
   }
   current: {
     published_posts: number
@@ -414,7 +424,7 @@ export interface CreatorStats {
     engaged_users: number
     engagement_rate: number
   }>
-  category_performance: Array<{
+  category_performance?: Array<{
     category: string
     post_count: number
     pv: number

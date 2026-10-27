@@ -13,10 +13,14 @@ const loading = ref(false)
 const pendingSession = ref(userStore.token && !userStore.userInfo ? userStore.token : '')
 const errMsg = ref(pendingSession.value ? '用户资料尚未加载完成，请点击重试' : '')
 let alive = true
-onBeforeUnmount(() => { alive = false })
+onBeforeUnmount(() => {
+  alive = false
+})
 
 async function handleLogin() {
-  if (loading.value || !alive) return
+  if (loading.value || !alive) {
+    return
+  }
   errMsg.value = ''
   const retryProfile = !!pendingSession.value && pendingSession.value === userStore.token
   if (!retryProfile && !form.value.username) {
@@ -31,24 +35,34 @@ async function handleLogin() {
   try {
     if (!retryProfile) {
       const res = await userApi.login({ ...form.value })
-      if (!alive) return
+      if (!alive) {
+        return
+      }
       userStore.setToken(res.data.token)
       pendingSession.value = res.data.token
     }
     const session = pendingSession.value
     await userStore.ensureUserInfo()
-    if (!alive || session !== userStore.token) return
+    if (!alive || session !== userStore.token) {
+      return
+    }
     // 登录后回到被守卫拦截前的页面（?redirect=原路径）；仅接受站内相对路径，防开放重定向
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-    const safeRedirect = redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')
+    const safeRedirect =
+      redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')
     router.push(safeRedirect ? redirect : '/')
   } catch (error: unknown) {
-    if (!alive) return
-    errMsg.value = pendingSession.value && pendingSession.value === userStore.token
-      ? '登录凭证已获取，但用户资料加载失败。请点击重试加载资料。'
-      : errorMessage(error, '登录失败')
+    if (!alive) {
+      return
+    }
+    errMsg.value =
+      pendingSession.value && pendingSession.value === userStore.token
+        ? '登录凭证已获取，但用户资料加载失败。请点击重试加载资料。'
+        : errorMessage(error, '登录失败')
   } finally {
-    if (alive) loading.value = false
+    if (alive) {
+      loading.value = false
+    }
   }
 }
 </script>
@@ -59,26 +73,60 @@ async function handleLogin() {
       <h1 class="auth-logo"><router-link to="/">🔥 SoulsGuide</router-link></h1>
       <p class="auth-sub">登录你的猎人笔记</p>
 
-      <form class="auth-form" @submit.prevent="handleLogin">
-        <label class="auth-label" for="login-username">用户名</label>
-        <input id="login-username" v-model="form.username" name="username" autocomplete="username" :disabled="loading || !!pendingSession && pendingSession === userStore.token" class="auth-input" placeholder="输入用户名" />
+      <form
+        class="auth-form"
+        @submit.prevent="handleLogin"
+      >
+        <label
+          class="auth-label"
+          for="login-username"
+          >用户名</label
+        >
+        <input
+          id="login-username"
+          v-model="form.username"
+          name="username"
+          autocomplete="username"
+          :disabled="loading || (!!pendingSession && pendingSession === userStore.token)"
+          class="auth-input"
+          placeholder="输入用户名"
+        />
 
-        <label class="auth-label" for="login-password">密码</label>
+        <label
+          class="auth-label"
+          for="login-password"
+          >密码</label
+        >
         <input
           id="login-password"
           v-model="form.password"
           name="password"
           autocomplete="current-password"
-          :disabled="loading || !!pendingSession && pendingSession === userStore.token"
+          :disabled="loading || (!!pendingSession && pendingSession === userStore.token)"
           class="auth-input"
           type="password"
           placeholder="输入密码"
         />
 
-        <p v-if="errMsg" class="auth-error" role="alert">{{ errMsg }}</p>
+        <p
+          v-if="errMsg"
+          class="auth-error"
+          role="alert"
+          >{{ errMsg }}</p
+        >
 
-        <button type="submit" class="auth-btn" :disabled="loading">
-          {{ loading ? '加载中...' : pendingSession && pendingSession === userStore.token ? '重试加载资料' : '登 录' }}
+        <button
+          type="submit"
+          class="auth-btn"
+          :disabled="loading"
+        >
+          {{
+            loading
+              ? '加载中...'
+              : pendingSession && pendingSession === userStore.token
+                ? '重试加载资料'
+                : '登 录'
+          }}
         </button>
       </form>
 

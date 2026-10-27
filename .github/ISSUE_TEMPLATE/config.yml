@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题：请先阅读安全说明
+    url: https://github.com/DDS-195/Souls-Guide-Game-Community/blob/master/SECURITY.md
+    about: 不要在公开 Issue 中发送漏洞利用详情、密码、Token 或私有环境文件。

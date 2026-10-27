@@ -15,7 +15,9 @@ const passwordForm = ref({ current_password: '', new_password: '', confirm_passw
 const changingPassword = ref(false)
 const passwordMsg = ref('')
 let alive = true
-onBeforeUnmount(() => { alive = false })
+onBeforeUnmount(() => {
+  alive = false
+})
 
 onMounted(async () => {
   try {
@@ -42,10 +44,14 @@ async function uploadAvatar(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = '' // 清空选择：允许重复选择同一文件（不清空则同文件二次选择不触发 change）
-  if (!file) return
+  if (!file) {
+    return
+  }
   try {
     const res = await mediaApi.uploadAvatar(file)
-    if (userStore.userInfo) userStore.userInfo.avatar = res.data.url
+    if (userStore.userInfo) {
+      userStore.userInfo.avatar = res.data.url
+    }
     msg.value = '头像已更新'
   } catch (error: unknown) {
     msg.value = errorMessage(error, '头像上传失败（≤5MB）')
@@ -53,7 +59,9 @@ async function uploadAvatar(e: Event) {
 }
 
 async function save() {
-  if (saving.value || !alive) return
+  if (saving.value || !alive) {
+    return
+  }
   const session = userStore.token
   const accountId = userStore.userInfo?.id
   const submitted = { ...form.value }
@@ -61,15 +69,20 @@ async function save() {
   msg.value = ''
   try {
     await userApi.updateProfile(submitted)
-    if (!alive || userStore.token !== session || userStore.userInfo?.id !== accountId) return
+    if (!alive || userStore.token !== session || userStore.userInfo?.id !== accountId) {
+      return
+    }
     if (userStore.userInfo) {
       Object.assign(userStore.userInfo, submitted)
     }
-    msg.value = JSON.stringify(form.value) === JSON.stringify(submitted)
-      ? '保存成功'
-      : '已保存提交时的资料，当前新修改尚未保存'
+    msg.value =
+      JSON.stringify(form.value) === JSON.stringify(submitted)
+        ? '保存成功'
+        : '已保存提交时的资料，当前新修改尚未保存'
   } catch (error: unknown) {
-    if (alive && userStore.token === session) msg.value = errorMessage(error, '保存失败')
+    if (alive && userStore.token === session) {
+      msg.value = errorMessage(error, '保存失败')
+    }
   } finally {
     saving.value = false
   }
@@ -79,6 +92,10 @@ async function changePassword() {
   passwordMsg.value = ''
   if (passwordForm.value.new_password !== passwordForm.value.confirm_password) {
     passwordMsg.value = '两次输入的新密码不一致'
+    return
+  }
+  if (new TextEncoder().encode(passwordForm.value.new_password).length > 72) {
+    passwordMsg.value = '新密码不能超过 72 字节（中文通常占 3 字节）'
     return
   }
   changingPassword.value = true
@@ -118,9 +135,16 @@ async function changePassword() {
             color: 'var(--bg-deep)',
           }"
         >
-          <span v-if="!userStore.userInfo?.avatar">{{ userStore.userInfo?.username?.charAt(0) || 'U' }}</span>
+          <span v-if="!userStore.userInfo?.avatar">{{
+            userStore.userInfo?.username?.charAt(0) || 'U'
+          }}</span>
         </div>
-        <input type="file" accept="image/*" hidden @change="uploadAvatar" />
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          @change="uploadAvatar"
+        />
       </label>
       <div style="flex: 1">
         <input
@@ -130,7 +154,12 @@ async function changePassword() {
           maxlength="20"
           style="font-size: 1.1rem; font-weight: 600; margin-bottom: 6px"
         />
-        <input v-model="form.bio" class="inp" placeholder="个性签名" maxlength="100" />
+        <input
+          v-model="form.bio"
+          class="inp"
+          placeholder="个性签名"
+          maxlength="100"
+        />
       </div>
     </div>
 
@@ -139,7 +168,10 @@ async function changePassword() {
       <div style="display: flex; gap: 12px">
         <div style="flex: 1">
           <label class="lbl">性别</label>
-          <select v-model="form.gender" class="inp">
+          <select
+            v-model="form.gender"
+            class="inp"
+          >
             <option value="">未设置</option>
             <option value="男">男</option>
             <option value="女">女</option>
@@ -147,12 +179,20 @@ async function changePassword() {
         </div>
         <div style="flex: 1">
           <label class="lbl">生日</label>
-          <input v-model="form.birthday" class="inp" type="date" />
+          <input
+            v-model="form.birthday"
+            class="inp"
+            type="date"
+          />
         </div>
       </div>
     </div>
 
-    <p v-if="msg" style="text-align: center; margin-top: 12px; color: var(--green); font-size: 0.85rem">{{ msg }}</p>
+    <p
+      v-if="msg"
+      style="text-align: center; margin-top: 12px; color: var(--green); font-size: 0.85rem"
+      >{{ msg }}</p
+    >
 
     <button
       :disabled="saving"
@@ -176,11 +216,41 @@ async function changePassword() {
 
     <section class="password-card">
       <h2>修改密码</h2>
-      <input v-model="passwordForm.current_password" class="inp" type="password" autocomplete="current-password" placeholder="当前密码" />
-      <input v-model="passwordForm.new_password" class="inp" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="新密码（8~72 位）" />
-      <input v-model="passwordForm.confirm_password" class="inp" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="再次输入新密码" />
-      <p v-if="passwordMsg" class="password-message">{{ passwordMsg }}</p>
-      <button class="password-button" :disabled="changingPassword" @click="changePassword">
+      <input
+        v-model="passwordForm.current_password"
+        class="inp"
+        type="password"
+        autocomplete="current-password"
+        placeholder="当前密码"
+      />
+      <input
+        v-model="passwordForm.new_password"
+        class="inp"
+        type="password"
+        autocomplete="new-password"
+        minlength="8"
+        maxlength="72"
+        placeholder="新密码（至少8字符，最多72字节）"
+      />
+      <input
+        v-model="passwordForm.confirm_password"
+        class="inp"
+        type="password"
+        autocomplete="new-password"
+        minlength="8"
+        maxlength="72"
+        placeholder="再次输入新密码"
+      />
+      <p
+        v-if="passwordMsg"
+        class="password-message"
+        >{{ passwordMsg }}</p
+      >
+      <button
+        class="password-button"
+        :disabled="changingPassword"
+        @click="changePassword"
+      >
         {{ changingPassword ? '修改中...' : '修改密码' }}
       </button>
     </section>

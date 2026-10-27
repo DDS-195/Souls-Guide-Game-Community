@@ -6,10 +6,16 @@ function badRequest(message) {
 }
 
 function parseInteger(value, fallback, name) {
-  if (value === undefined || value === null || value === '') return fallback
-  if (!/^\d+$/.test(String(value))) badRequest(`${name} 必须为正整数`)
+  if (value === undefined || value === null || value === '') {
+    return fallback
+  }
+  if (!/^\d+$/.test(String(value))) {
+    badRequest(`${name} 必须为正整数`)
+  }
   const parsed = Number(value)
-  if (!Number.isSafeInteger(parsed) || parsed < 1) badRequest(`${name} 必须为正整数`)
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    badRequest(`${name} 必须为正整数`)
+  }
   return parsed
 }
 

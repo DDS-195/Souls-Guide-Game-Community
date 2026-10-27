@@ -13,15 +13,22 @@ import { useSelectionIndicator } from '../composables/useSelectionIndicator'
  * （唯一展示入口，必须消毒）；图片加载失败 → 占位，不破坏排版。
  * 数据契约见设计文档 4.1（media 数组 + content HTML）。
  */
-const props = defineProps<{ post: Pick<Post, 'cover' | 'content' | 'media' | 'guide_info'>; readingTools?: boolean }>()
+const props = defineProps<{
+  post: Pick<Post, 'cover' | 'content' | 'media' | 'guide_info'>
+  readingTools?: boolean
+}>()
 
 const bodyRef = ref<HTMLElement | null>(null)
-const sectionPrefix = `sg-section-${useId().replace(/[^a-zA-Z0-9-]/g,'')}`
+const sectionPrefix = `sg-section-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`
 const tocOpen = ref(false)
 const tocNav = ref<HTMLElement | null>(null)
 const activeSection = ref('')
 const readingProgress = ref(0)
-const tocIndicator = useSelectionIndicator(tocNav, [activeSection, tocOpen], '[aria-current="location"]')
+const tocIndicator = useSelectionIndicator(
+  tocNav,
+  [activeSection, tocOpen],
+  '[aria-current="location"]',
+)
 let readingFrame = 0
 let bodyObserver: ResizeObserver | null = null
 let headingPositions: { id: string; top: number }[] = []
@@ -30,32 +37,55 @@ let bodyBottom = 0
 let readingDisposed = false
 function updateReading() {
   const available = bodyBottom - bodyTop - window.innerHeight + 100
-  readingProgress.value = available > 0 ? Math.max(0, Math.min(1, (window.scrollY + 90 - bodyTop) / available)) : window.scrollY + window.innerHeight >= bodyBottom ? 1 : 0
+  readingProgress.value =
+    available > 0
+      ? Math.max(0, Math.min(1, (window.scrollY + 90 - bodyTop) / available))
+      : window.scrollY + window.innerHeight >= bodyBottom
+        ? 1
+        : 0
   let current = headingPositions[0]?.id || ''
-  for (const section of headingPositions) { if (section.top > window.scrollY + 120) break; current = section.id }
+  for (const section of headingPositions) {
+    if (section.top > window.scrollY + 120) {
+      break
+    }
+    current = section.id
+  }
   activeSection.value = current
 }
 function measureReading() {
-  if (!props.readingTools || !bodyRef.value || readingDisposed) return
+  if (!props.readingTools || !bodyRef.value || readingDisposed) {
+    return
+  }
   const rect = bodyRef.value.getBoundingClientRect()
   bodyTop = rect.top + window.scrollY
   bodyBottom = rect.bottom + window.scrollY
-  headingPositions = Array.from(bodyRef.value.querySelectorAll<HTMLElement>('h1,h2,h3,h4')).map(el => ({ id: el.id, top: el.getBoundingClientRect().top + window.scrollY }))
+  headingPositions = Array.from(bodyRef.value.querySelectorAll<HTMLElement>('h1,h2,h3,h4')).map(
+    (el) => ({ id: el.id, top: el.getBoundingClientRect().top + window.scrollY }),
+  )
   updateReading()
 }
 function onReadingScroll() {
-  if (readingFrame) return
-  readingFrame = requestAnimationFrame(() => { readingFrame = 0; updateReading() })
+  if (readingFrame) {
+    return
+  }
+  readingFrame = requestAnimationFrame(() => {
+    readingFrame = 0
+    updateReading()
+  })
 }
 onMounted(() => {
-  if (!props.readingTools) return
+  if (!props.readingTools) {
+    return
+  }
   measureReading()
   window.addEventListener('scroll', onReadingScroll, { passive: true })
   window.addEventListener('resize', measureReading, { passive: true })
   if (bodyRef.value && typeof ResizeObserver !== 'undefined') {
     bodyObserver = new ResizeObserver(measureReading)
     bodyObserver.observe(bodyRef.value)
-    if (bodyRef.value.parentElement) bodyObserver.observe(bodyRef.value.parentElement)
+    if (bodyRef.value.parentElement) {
+      bodyObserver.observe(bodyRef.value.parentElement)
+    }
   }
 })
 onUnmounted(() => {
@@ -71,13 +101,34 @@ const pendingSeek = ref<number | null>(null)
 const seekMessage = ref('')
 const chapters = computed(() => props.post.guide_info?.video_chapters || [])
 const guide = computed(() => props.post.guide_info)
-const hasOverview = computed(() => !!guide.value && (!!guide.value.summary || !!guide.value.game_version || !!guide.value.prerequisites || guide.value.spoiler !== 'none'))
+const hasOverview = computed(
+  () =>
+    !!guide.value &&
+    (!!guide.value.summary ||
+      !!guide.value.game_version ||
+      !!guide.value.prerequisites ||
+      guide.value.spoiler !== 'none'),
+)
 function seek(seconds: number) {
   const el = videoRef.value
-  if (!el || videoFailed.value) return
-  el.scrollIntoView({ block:'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-  if (!el.readyState) { pendingSeek.value = seconds; el.load(); seekMessage.value = '正在加载视频信息…'; return }
-  if (!Number.isFinite(el.duration) || seconds >= el.duration) { seekMessage.value = '该时间点超出视频时长，请查看其他时间点'; pendingSeek.value = null; return }
+  if (!el || videoFailed.value) {
+    return
+  }
+  el.scrollIntoView({
+    block: 'center',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  })
+  if (!el.readyState) {
+    pendingSeek.value = seconds
+    el.load()
+    seekMessage.value = '正在加载视频信息…'
+    return
+  }
+  if (!Number.isFinite(el.duration) || seconds >= el.duration) {
+    seekMessage.value = '该时间点超出视频时长，请查看其他时间点'
+    pendingSeek.value = null
+    return
+  }
   el.currentTime = seconds
   pendingSeek.value = null
   el.focus({ preventScroll: true })
@@ -85,18 +136,31 @@ function seek(seconds: number) {
 }
 function videoReady() {
   videoDuration.value = videoRef.value?.duration || 0
-  if (pendingSeek.value !== null) seek(pendingSeek.value)
+  if (pendingSeek.value !== null) {
+    seek(pendingSeek.value)
+  }
 }
 function jumpSection(id: string) {
   const el = bodyRef.value?.querySelector<HTMLElement>(`#${id}`)
-  el?.scrollIntoView({ block:'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  el?.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  })
   el?.focus({ preventScroll: true })
 }
 
 // 视频：media 中第一个 type=video（后端按 sort_order 排序返回）
 const video = computed(() => props.post.media?.find((media) => media.type === 'video'))
 const videoFailed = ref(false)
-watch(() => video.value?.url, () => { videoFailed.value = false; videoDuration.value = 0; pendingSeek.value = null; seekMessage.value = '' })
+watch(
+  () => video.value?.url,
+  () => {
+    videoFailed.value = false
+    videoDuration.value = 0
+    pendingSeek.value = null
+    seekMessage.value = ''
+  },
+)
 
 // 正文：DOMPurify 消毒（默认配置：剥离 script 等危险标签，允许相对 /uploads 图片）
 const parsedBody = computed(() => {
@@ -108,21 +172,31 @@ const parsedBody = computed(() => {
   const container = document.createElement('div')
   container.append(fragment)
   const anchorMap = new Map<string, string>()
-  const sections = Array.from(container.querySelectorAll('h1,h2,h3,h4')).map((el, index) => {
-    const id = `${sectionPrefix}-${index}`
-    if (el.id && !anchorMap.has(el.id)) anchorMap.set(el.id, id)
-    el.id = id
-    el.setAttribute('tabindex','-1')
-    return { id, title: el.textContent?.trim() || '', level: Number(el.tagName.slice(1)) }
-  }).filter(section => section.title)
+  const sections = Array.from(container.querySelectorAll('h1,h2,h3,h4'))
+    .map((el, index) => {
+      const id = `${sectionPrefix}-${index}`
+      if (el.id && !anchorMap.has(el.id)) {
+        anchorMap.set(el.id, id)
+      }
+      el.id = id
+      el.setAttribute('tabindex', '-1')
+      return { id, title: el.textContent?.trim() || '', level: Number(el.tagName.slice(1)) }
+    })
+    .filter((section) => section.title)
   // Preserve author-written in-page links when generated section IDs replace heading IDs.
-  container.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(link => {
+  container.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
     let old = link.getAttribute('href')!.slice(1)
-    try { old = decodeURIComponent(old) } catch { /* Keep malformed fragments as authored. */ }
+    try {
+      old = decodeURIComponent(old)
+    } catch {
+      /* Keep malformed fragments as authored. */
+    }
     const next = anchorMap.get(old)
-    if (next) link.setAttribute('href', '#' + next)
+    if (next) {
+      link.setAttribute('href', '#' + next)
+    }
   })
-  return { html:container.innerHTML, sections }
+  return { html: container.innerHTML, sections }
 })
 const html = computed(() => parsedBody.value.html)
 
@@ -131,7 +205,9 @@ watch(
   html,
   () => {
     nextTick(() => {
-      if (readingDisposed) return
+      if (readingDisposed) {
+        return
+      }
       measureReading()
       bodyRef.value?.querySelectorAll('img').forEach((img) => {
         img.loading = 'lazy'
@@ -155,64 +231,304 @@ watch(
 
 <template>
   <div class="post-body">
-    <div v-if="readingTools" class="reading-progress" role="progressbar" aria-label="文章阅读进度" :aria-valuenow="Math.round(readingProgress * 100)" aria-valuemin="0" aria-valuemax="100"><span :style="{ transform: `scaleX(${readingProgress})` }" /></div>
-    <section v-if="hasOverview" class="guide-overview" aria-label="攻略概况">
+    <div
+      v-if="readingTools"
+      class="reading-progress"
+      role="progressbar"
+      aria-label="文章阅读进度"
+      :aria-valuenow="Math.round(readingProgress * 100)"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      ><span :style="{ transform: `scaleX(${readingProgress})` }"
+    /></div>
+    <section
+      v-if="hasOverview"
+      class="guide-overview"
+      aria-label="攻略概况"
+    >
       <span class="overview-label">攻略概况</span>
-      <p v-if="guide?.summary" class="guide-summary">{{ guide.summary }}</p>
-      <dl><template v-if="guide?.game_version"><dt>适用版本</dt><dd>{{ guide.game_version }}</dd></template><template v-if="guide?.prerequisites"><dt>前置条件</dt><dd>{{ guide.prerequisites }}</dd></template></dl>
-      <p v-if="guide?.spoiler !== 'none'" class="spoiler-note">{{ guide?.spoiler === 'major' ? '包含重要剧情剧透，请酌情阅读' : '包含轻微剧透，请酌情阅读' }}</p>
+      <p
+        v-if="guide?.summary"
+        class="guide-summary"
+        >{{ guide.summary }}</p
+      >
+      <dl
+        ><template v-if="guide?.game_version"
+          ><dt>适用版本</dt><dd>{{ guide.game_version }}</dd></template
+        ><template v-if="guide?.prerequisites"
+          ><dt>前置条件</dt><dd>{{ guide.prerequisites }}</dd></template
+        ></dl
+      >
+      <p
+        v-if="guide?.spoiler !== 'none'"
+        class="spoiler-note"
+        >{{
+          guide?.spoiler === 'major' ? '包含重要剧情剧透，请酌情阅读' : '包含轻微剧透，请酌情阅读'
+        }}</p
+      >
     </section>
-    <section v-if="parsedBody.sections.length > 1" class="article-toc">
-      <button type="button" class="toc-heading" :aria-expanded="tocOpen" :aria-controls="`${sectionPrefix}-toc`" @click="tocOpen = !tocOpen"><span>文章目录 <small>{{ parsedBody.sections.length }} 节</small></span><svg class="toc-arrow" :class="{ open: tocOpen }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+    <section
+      v-if="parsedBody.sections.length > 1"
+      class="article-toc"
+    >
+      <button
+        type="button"
+        class="toc-heading"
+        :aria-expanded="tocOpen"
+        :aria-controls="`${sectionPrefix}-toc`"
+        @click="tocOpen = !tocOpen"
+        ><span
+          >文章目录 <small>{{ parsedBody.sections.length }} 节</small></span
+        ><svg
+          class="toc-arrow"
+          :class="{ open: tocOpen }"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" /></svg
+      ></button>
       <ExpandPanel :open="tocOpen">
-        <nav :id="`${sectionPrefix}-toc`" ref="tocNav" aria-label="文章目录">
-          <span v-if="readingTools && tocIndicator.ready.value" class="selection-indicator toc-indicator" :class="{ 'is-moving': tocIndicator.moving.value }" :style="tocIndicator.style.value" aria-hidden="true" />
-          <button v-for="section in parsedBody.sections" :key="section.id" type="button" :class="{ nested: section.level > 2 }" :aria-current="readingTools && activeSection === section.id ? 'location' : undefined" @click="jumpSection(section.id)">{{ section.title }}</button>
+        <nav
+          :id="`${sectionPrefix}-toc`"
+          ref="tocNav"
+          aria-label="文章目录"
+        >
+          <span
+            v-if="readingTools && tocIndicator.ready.value"
+            class="selection-indicator toc-indicator"
+            :class="{ 'is-moving': tocIndicator.moving.value }"
+            :style="tocIndicator.style.value"
+            aria-hidden="true"
+          />
+          <button
+            v-for="section in parsedBody.sections"
+            :key="section.id"
+            type="button"
+            :class="{ nested: section.level > 2 }"
+            :aria-current="readingTools && activeSection === section.id ? 'location' : undefined"
+            @click="jumpSection(section.id)"
+            >{{ section.title }}</button
+          >
         </nav>
       </ExpandPanel>
     </section>
     <!-- 视频：标题之后第一个 -->
-    <div v-if="video" class="media-block">
-      <p v-if="videoFailed" role="status">视频加载失败，请检查网络后重试。<button @click="videoFailed = false">重试</button></p>
-      <video v-else :key="video.url" ref="videoRef" class="media-video" :poster="imageVariant(post.cover, 800)" controls preload="metadata" playsinline @loadedmetadata="videoReady" @error="videoFailed = true">
-        <source :src="video.url" type="video/mp4" @error="videoFailed = true" />
+    <div
+      v-if="video"
+      class="media-block"
+    >
+      <p
+        v-if="videoFailed"
+        role="status"
+        >视频加载失败，请检查网络后重试。<button @click="videoFailed = false">重试</button></p
+      >
+      <video
+        v-else
+        :key="video.url"
+        ref="videoRef"
+        class="media-video"
+        :poster="imageVariant(post.cover, 800)"
+        controls
+        preload="metadata"
+        playsinline
+        @loadedmetadata="videoReady"
+        @error="videoFailed = true"
+      >
+        <source
+          :src="video.url"
+          type="video/mp4"
+          @error="videoFailed = true"
+        />
       </video>
-      <nav v-if="chapters.length" class="video-chapters" aria-label="视频时间点"><button v-for="chapter in chapters" :key="chapter.seconds" type="button" :disabled="videoFailed || (videoDuration > 0 && chapter.seconds >= videoDuration)" @click="seek(chapter.seconds)"><time>{{ formatTime(chapter.seconds) }}</time>{{ chapter.title }}<span v-if="videoDuration > 0 && chapter.seconds >= videoDuration">（超出时长）</span></button></nav>
-      <p v-if="seekMessage" class="seek-status" role="status">{{ seekMessage }}</p>
+      <nav
+        v-if="chapters.length"
+        class="video-chapters"
+        aria-label="视频时间点"
+        ><button
+          v-for="chapter in chapters"
+          :key="chapter.seconds"
+          type="button"
+          :disabled="videoFailed || (videoDuration > 0 && chapter.seconds >= videoDuration)"
+          @click="seek(chapter.seconds)"
+          ><time>{{ formatTime(chapter.seconds) }}</time
+          >{{ chapter.title
+          }}<span v-if="videoDuration > 0 && chapter.seconds >= videoDuration"
+            >（超出时长）</span
+          ></button
+        ></nav
+      >
+      <p
+        v-if="seekMessage"
+        class="seek-status"
+        role="status"
+        >{{ seekMessage }}</p
+      >
     </div>
 
     <!-- 正文：消毒后 HTML -->
-    <div ref="bodyRef" class="body-html" v-html="html"></div>
+    <div
+      ref="bodyRef"
+      class="body-html"
+      v-html="html"
+    ></div>
   </div>
 </template>
 
 <style scoped>
-.guide-overview, .article-toc { border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:16px; margin-bottom:20px; background:var(--bg-card); }
-.overview-label { font-size:.75rem; font-weight:600; color:var(--amber); }
-.guide-summary { font-size:.92rem; line-height:1.8; white-space:pre-wrap; margin:8px 0; }
-.guide-overview dl { margin:10px 0 0; display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 16px; font-size:.8rem; line-height:1.7; }
-.guide-overview dt { color:var(--text-muted); }
-.guide-overview dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
-.spoiler-note { color:var(--amber); font-size:.8rem; margin:12px 0 0; }
-.article-toc nav { position:relative; display:flex; flex-direction:column; align-items:stretch; margin-top:10px; }
-.article-toc button { position:relative; z-index:1; color:var(--text-secondary); background:none; border:0; text-align:left; padding:8px; font:inherit; font-size:.82rem; cursor:pointer; }
-.article-toc button.nested { padding-left:22px; }
-.article-toc .toc-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:0; font-size:.86rem; }
-.toc-heading small { color:var(--text-muted); font-size:.75rem; margin-left:8px; }
-.toc-arrow { flex-shrink:0; transition:transform 220ms var(--motion-ease); }
-.toc-arrow.open { transform:rotate(180deg); }
-.toc-indicator { background:var(--amber-glow); border-radius:6px; border-left:2px solid var(--amber); }
-.article-toc button[aria-current="location"] { color:var(--amber); }
-.reading-progress { position:fixed; left:0; right:0; top:44px; height:2px; z-index:101; pointer-events:none; }
-.reading-progress span { display:block; height:100%; background:var(--amber); transform-origin:left; }
-@media (prefers-reduced-motion: reduce) { .toc-arrow { transition:none; } }
-.article-toc button:hover { color:var(--amber); }
-.body-html :deep(h1), .body-html :deep(h2), .body-html :deep(h3), .body-html :deep(h4) { scroll-margin-top:90px; }
-.video-chapters { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-.video-chapters button { padding:7px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); color:var(--text-secondary); background:var(--bg-card); font:inherit; font-size:.78rem; cursor:pointer; }
-.video-chapters time { color:var(--amber); margin-right:8px; font-variant-numeric:tabular-nums; }
-.video-chapters button:disabled { opacity:.5; cursor:not-allowed; }
-.seek-status { font-size:.8rem; color:var(--text-muted); }
+.guide-overview,
+.article-toc {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 20px;
+  background: var(--bg-card);
+}
+.overview-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--amber);
+}
+.guide-summary {
+  font-size: 0.92rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.guide-overview dl {
+  margin: 10px 0 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+.guide-overview dt {
+  color: var(--text-muted);
+}
+.guide-overview dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.spoiler-note {
+  color: var(--amber);
+  font-size: 0.8rem;
+  margin: 12px 0 0;
+}
+.article-toc nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 10px;
+}
+.article-toc button {
+  position: relative;
+  z-index: 1;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 8px;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.article-toc button.nested {
+  padding-left: 22px;
+}
+.article-toc .toc-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  font-size: 0.86rem;
+}
+.toc-heading small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin-left: 8px;
+}
+.toc-arrow {
+  flex-shrink: 0;
+  transition: transform 220ms var(--motion-ease);
+}
+.toc-arrow.open {
+  transform: rotate(180deg);
+}
+.toc-indicator {
+  background: var(--amber-glow);
+  border-radius: 6px;
+  border-left: 2px solid var(--amber);
+}
+.article-toc button[aria-current='location'] {
+  color: var(--amber);
+}
+.reading-progress {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--sub-topbar-height, 56px);
+  height: 2px;
+  z-index: 101;
+  pointer-events: none;
+}
+.reading-progress span {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc-arrow {
+    transition: none;
+  }
+}
+.article-toc button:hover {
+  color: var(--amber);
+}
+.body-html :deep(h1),
+.body-html :deep(h2),
+.body-html :deep(h3),
+.body-html :deep(h4) {
+  scroll-margin-top: 90px;
+}
+.video-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.video-chapters button {
+  padding: 7px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.video-chapters time {
+  color: var(--amber);
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.video-chapters button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.seek-status {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
 .post-body {
   min-width: 0;
 }

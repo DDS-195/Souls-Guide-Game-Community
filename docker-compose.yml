@@ -1,4 +1,4 @@
-# SoulsGuide 基础/本地部署（生产环境须叠加 docker-compose.prod.yml 启用 HTTPS）
+# SoulsGuide 基础/本地部署；按文档选择 HTTPS 或受限 HTTP 演示覆盖配置，不混用。
 # 服务：mysql（持久化数据）+ server（Node 24 + FFmpeg）+ nginx（前端+反代，媒体先鉴权）
 # 2G 内存降配版（阿里云 2核2G 试用机实测方案）：
 #   - MySQL 关 performance_schema + 128M 缓冲池（省 ~300MB）
@@ -27,11 +27,11 @@ services:
       - --max-connections=50
     volumes:
       - mysql-data:/var/lib/mysql
-      # 首启自动初始化：17 表 + 7 个预设游戏；管理员由服务启动引导创建。
+      # 首启初始化结构与 7 个预设游戏；结构升级由 migration 管理，管理员由服务引导创建。
       - ./server/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./server/db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent']
       interval: 10s
       timeout: 5s
       retries: 10
@@ -40,8 +40,8 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 
   server:
     build: ./server
@@ -76,9 +76,9 @@ services:
     container_name: sg-nginx
     restart: unless-stopped
     ports:
-      - "${HTTP_PORT:-80}:80"
+      - '${HTTP_PORT:-80}:80'
     volumes:
-      # uploads 直出（10.4：nginx Range 支持视频拖动播放），与 server 容器同卷
+      # 保留只读共享卷；当前 /uploads 配置仍代理到后端鉴权，不无条件直出媒体。
       - server-uploads:/usr/share/nginx/html/uploads:ro
     depends_on:
       - server

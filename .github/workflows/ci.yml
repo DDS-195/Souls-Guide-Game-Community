@@ -3,10 +3,21 @@ name: SoulsGuide CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+# CI 只读取仓库并执行验证，不发布应用或写入仓库。
+permissions:
+  contents: read
+
+# 同一引用的新提交替代旧检查，避免重复占用运行资源。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: client
@@ -25,6 +36,7 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       mysql:
         image: mysql:8
@@ -55,12 +67,12 @@ jobs:
       - name: Install media test tools
         run: sudo apt-get update && sudo apt-get install -y ffmpeg util-linux
       - run: npm ci
-      - run: node --test test/runner-safety.test.cjs
-      - run: node --test test/media-capacity.test.cjs
+      - run: npm run test:unit
       - run: npm test
 
   images:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [frontend, backend]
     steps:
       - uses: actions/checkout@v4

@@ -1,6 +1,6 @@
 # SoulsGuide 前端 + 反代镜像（D24，阶段八）
 # 前端 dist 在本地构建（需 Node 环境），COPY 进镜像——服务器无需安装 Node
-# 职责：serve dist + 反代 /api → server:3000 + 直出 /uploads（Range 视频播放）
+# 职责：serve dist + 反代 /api 和 /uploads → server:3000（媒体先鉴权，保留 Range）
 
 FROM nginx:alpine
 

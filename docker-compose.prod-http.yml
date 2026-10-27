@@ -19,8 +19,8 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
   nginx:
     environment:
       SITE_HOST: ${SITE_HOST:?请设置服务器IPv4地址}
@@ -30,5 +30,5 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'

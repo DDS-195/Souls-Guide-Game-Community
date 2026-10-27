@@ -19,14 +19,27 @@ defineEmits<{ (e: 'retry'): void }>()
 </script>
 
 <template>
-  <div v-if="loading" class="ae-box">
+  <div
+    v-if="loading"
+    class="ae-box"
+  >
     <span class="ae-loading">加载中...</span>
   </div>
-  <div v-else-if="error" class="ae-box">
+  <div
+    v-else-if="error"
+    class="ae-box"
+  >
     <span class="ae-msg">{{ error }}</span>
-    <button class="ae-btn" @click="$emit('retry')">{{ retryText || '重新加载' }}</button>
+    <button
+      class="ae-btn"
+      @click="$emit('retry')"
+      >{{ retryText || '重新加载' }}</button
+    >
   </div>
-  <div v-else class="ae-box">
+  <div
+    v-else
+    class="ae-box"
+  >
     <div class="ae-icon">{{ icon || '📜' }}</div>
     <p class="ae-msg">{{ emptyText || '暂无内容' }}</p>
   </div>

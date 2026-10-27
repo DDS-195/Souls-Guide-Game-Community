@@ -13,7 +13,10 @@ import { toast } from '../utils/toast'
 defineOptions({ name: 'VideoUploader' })
 
 const { modelValue } = defineProps<{ modelValue: string | null }>()
-const emit = defineEmits<{ (e: 'update:modelValue', v: string | null): void; (e: 'busy', v: boolean): void }>()
+const emit = defineEmits<{
+  (e: 'update:modelValue', v: string | null): void
+  (e: 'busy', v: boolean): void
+}>()
 
 const CHUNK_SIZE = 5 * 1024 * 1024 // 5MB，与后端一致
 const MAX_SIZE = 500 * 1024 * 1024 // 500MB（≤100 片）
@@ -52,13 +55,20 @@ function computeHash(file: File): Promise<string> {
     const SLICE = 2 * 1024 * 1024
     let offset = 0
     const readNext = () => {
-      if (disposed || controller?.signal.aborted) { spark.destroy(); reject(new Error('cancelled')); return }
+      if (disposed || controller?.signal.aborted) {
+        spark.destroy()
+        reject(new Error('cancelled'))
+        return
+      }
       const reader = new FileReader()
       reader.onload = (e) => {
         spark.append(e.target!.result as ArrayBuffer)
         offset += SLICE
-        if (offset < file.size) readNext()
-        else resolve(spark.end())
+        if (offset < file.size) {
+          readNext()
+        } else {
+          resolve(spark.end())
+        }
       }
       reader.onerror = () => reject(new Error('计算文件哈希失败'))
       reader.readAsArrayBuffer(file.slice(offset, offset + SLICE))
@@ -68,7 +78,9 @@ function computeHash(file: File): Promise<string> {
 }
 
 async function upload(file: File) {
-  if (uploading.value || disposed) return
+  if (uploading.value || disposed) {
+    return
+  }
   const task = new AbortController()
   controller = task
   uploading.value = true
@@ -77,11 +89,15 @@ async function upload(file: File) {
   try {
     tip.value = '正在计算文件哈希…'
     const hash = await computeHash(file)
-    if (disposed) return // 组件已卸载，不再继续
+    if (disposed) {
+      return
+    } // 组件已卸载，不再继续
 
     const { data: st } = await mediaApi.videoStatus(hash, task.signal)
     if (st.url) {
-      if (disposed) return
+      if (disposed) {
+        return
+      }
       await setUploaded(st.url, st.asset_id)
       toast('视频已上传', 'success')
       return
@@ -90,46 +106,68 @@ async function upload(file: File) {
     const total = Math.ceil(file.size / CHUNK_SIZE)
     const done = new Set<number>(st.uploadedChunks || [])
     const queue: number[] = []
-    for (let i = 0; i < total; i++) if (!done.has(i)) queue.push(i)
+    for (let i = 0; i < total; i++) {
+      if (!done.has(i)) {
+        queue.push(i)
+      }
+    }
     tip.value = `共 ${total} 片，续传 ${done.size} 片，3 片并发上传中…`
     let finished = done.size
     let next = 0
     let failure: unknown
     const worker = async () => {
       try {
-      while (next < queue.length) {
-        if (disposed || task.signal.aborted) return
-        const i = queue[next++]
-        const chunk = file.slice(i * CHUNK_SIZE, Math.min((i + 1) * CHUNK_SIZE, file.size))
-        await mediaApi.videoChunk(hash, i, total, chunk, file.name, task.signal)
-        if (disposed || task.signal.aborted) return
-        finished++
-        progress.value = Math.round((finished / total) * 100)
-      }
+        while (next < queue.length) {
+          if (disposed || task.signal.aborted) {
+            return
+          }
+          const i = queue[next++]
+          const chunk = file.slice(i * CHUNK_SIZE, Math.min((i + 1) * CHUNK_SIZE, file.size))
+          await mediaApi.videoChunk(hash, i, total, chunk, file.name, task.signal)
+          if (disposed || task.signal.aborted) {
+            return
+          }
+          finished++
+          progress.value = Math.round((finished / total) * 100)
+        }
       } catch (err) {
-        if (!task.signal.aborted) failure = err
+        if (!task.signal.aborted) {
+          failure = err
+        }
         task.abort()
       }
     }
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker))
-    if (failure) throw failure
-    if (task.signal.aborted) return
-    if (disposed) return
+    if (failure) {
+      throw failure
+    }
+    if (task.signal.aborted) {
+      return
+    }
+    if (disposed) {
+      return
+    }
 
     // 合并 + 转码阶段无进度反馈，明确提示避免误以为卡死（非 mp4 格式需 FFmpeg 转码，大文件可能数分钟）
     tip.value = '分片上传完成，正在合并与转码（请耐心等待，勿关闭页面）…'
     const { data: merge } = await mediaApi.videoMerge(hash, total, file.name, task.signal)
-    if (disposed) return
+    if (disposed) {
+      return
+    }
     await setUploaded(merge.url, merge.asset_id)
     toast('视频上传完成', 'success')
   } catch (err: unknown) {
-    if (disposed) return // 卸载中断：不提示（页面已离开）
+    if (disposed) {
+      return
+    } // 卸载中断：不提示（页面已离开）
     const message = err instanceof Error ? err.message : ''
     toast('视频上传失败：' + (message === 'cancelled' ? '已取消' : message || '网络错误'), 'error')
   } finally {
     uploading.value = false
     controller = null
-    if (!disposed) emit('busy', false)
+    if (!disposed) {
+      emit('busy', false)
+    }
   }
 }
 
@@ -137,15 +175,23 @@ function onPick(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
-  if (!file.size) return toast('不能上传空视频文件', 'error')
+  if (!file) {
+    return
+  }
+  if (!file.size) {
+    return toast('不能上传空视频文件', 'error')
+  }
   // 云盘占位文件防御（契约 4.1 备忘 5）：仅当 type 非空且非 video/* 时拦截；
   // type 为空但扩展名合法 → 放行（后端扩展名白名单兜底，勿误伤本地未关联 MIME 的合法文件）
   if (file.type && !file.type.startsWith('video/')) {
     return toast('检测到云盘占位文件，请先将视频下载到本地后重试', 'error')
   }
-  if (!ALLOWED.test(file.name)) return toast('仅支持 mp4/webm/mov/avi/mkv/flv 格式', 'error')
-  if (file.size > MAX_SIZE) return toast('视频不能超过 500MB', 'error')
+  if (!ALLOWED.test(file.name)) {
+    return toast('仅支持 mp4/webm/mov/avi/mkv/flv 格式', 'error')
+  }
+  if (file.size > MAX_SIZE) {
+    return toast('视频不能超过 500MB', 'error')
+  }
   upload(file)
 }
 
@@ -166,18 +212,45 @@ async function remove() {
 
 <template>
   <div class="video-uploader">
-    <div v-if="uploading" class="vz-uploading">
-      <div class="vz-progress"><div class="vz-progress-fill" :style="{ width: progress + '%' }"></div></div>
+    <div
+      v-if="uploading"
+      class="vz-uploading"
+    >
+      <div class="vz-progress"
+        ><div
+          class="vz-progress-fill"
+          :style="{ width: progress + '%' }"
+        ></div
+      ></div>
       <div class="vz-tip">{{ tip }} · {{ progress }}%</div>
     </div>
-    <div v-else-if="modelValue" class="vz-preview">
-      <video :src="modelValue || undefined" controls preload="metadata"></video>
+    <div
+      v-else-if="modelValue"
+      class="vz-preview"
+    >
+      <video
+        :src="modelValue || undefined"
+        controls
+        preload="metadata"
+      ></video>
       <div class="vz-actions">
-        <button class="vz-btn" @click="fileInput?.click()">替换视频</button>
-        <button class="vz-btn vz-btn-danger" @click="remove">移除</button>
+        <button
+          class="vz-btn"
+          @click="fileInput?.click()"
+          >替换视频</button
+        >
+        <button
+          class="vz-btn vz-btn-danger"
+          @click="remove"
+          >移除</button
+        >
       </div>
     </div>
-    <div v-else class="vz-empty" @click="fileInput?.click()">
+    <div
+      v-else
+      class="vz-empty"
+      @click="fileInput?.click()"
+    >
       <svg
         viewBox="0 0 24 24"
         fill="none"
@@ -186,13 +259,27 @@ async function remove() {
         stroke-linecap="round"
         stroke-linejoin="round"
       >
-        <circle cx="12" cy="12" r="10" />
-        <polygon points="10,8 16,12 10,16" fill="currentColor" stroke="none" />
+        <circle
+          cx="12"
+          cy="12"
+          r="10"
+        />
+        <polygon
+          points="10,8 16,12 10,16"
+          fill="currentColor"
+          stroke="none"
+        />
       </svg>
       <span>上传主视频（可选，将展示在标题之后）</span>
       <small>mp4 / webm / mov / avi / mkv / flv，≤500MB，支持断点续传</small>
     </div>
-    <input ref="fileInput" type="file" accept="video/*" hidden @change="onPick" />
+    <input
+      ref="fileInput"
+      type="file"
+      accept="video/*"
+      hidden
+      @change="onPick"
+    />
   </div>
 </template>
 

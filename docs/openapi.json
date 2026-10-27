@@ -507,6 +507,9 @@
     "/api/posts/my/list": {
       "get": {
         "summary": "本人文章分页列表",
+        "parameters": [
+          { "name": "summary", "in": "query", "description": "1为当前作品列表使用的精简结果，不含正文、媒体和标签；省略或0兼容原完整结果", "schema": { "type": "string", "enum": ["0", "1"] } }
+        ],
         "security": [
           {
             "bearerAuth": []
@@ -1417,6 +1420,7 @@
         ],
         "x-roles": ["creator", "admin"],
         "parameters": [
+          { "name": "include_categories", "in": "query", "description": "0跳过分类聚合并省略category_performance；省略或1兼容旧客户端", "schema": { "type": "string", "enum": ["0", "1"], "default": "1" } },
           {
             "name": "from",
             "in": "query",
@@ -1540,6 +1544,25 @@
           "200": {
             "$ref": "#/components/responses/Success"
           }
+        }
+      }
+    },
+    "/api/media/assets/check": {
+      "post": {
+        "summary": "只读检查本人的草稿上传资源是否存在且未过期，不续期、不删除；不检查外链",
+        "security": [{ "bearerAuth": [] }],
+        "x-roles": ["creator", "admin"],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": {
+            "type": "object", "required": ["urls"],
+            "properties": { "urls": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 500 } } }
+          } } }
+        },
+        "responses": {
+          "200": { "description": "data.missing 为不可用 URL 数组；不存在、无权访问、已过期统一视为不可用" },
+          "400": { "description": "无效路径或超出批次限制" },
+          "429": { "description": "同账号一分钟超过30次检查" }
         }
       }
     },

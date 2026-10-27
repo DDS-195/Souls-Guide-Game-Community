@@ -11,20 +11,42 @@ function isObjectBody(body) {
 }
 
 function validateCredentials(body, registration = false) {
-  if (!isObjectBody(body) || typeof body.username !== 'string' || typeof body.password !== 'string' || !body.username.trim() || !body.password) {
+  if (
+    !isObjectBody(body) ||
+    typeof body.username !== 'string' ||
+    typeof body.password !== 'string' ||
+    !body.username.trim() ||
+    !body.password
+  ) {
     return '用户名和密码必须为非空文本'
   }
-  if (body.username.length > 50) return '用户名不能超过 50 字符'
-  if (registration && body.password.length < 6) return '密码至少6位'
-  if (body.password.length > 72) return '密码不能超过 72 字符'
+  if (body.username.length > 50) {
+    return '用户名不能超过 50 字符'
+  }
+  if (registration && body.password.length < 6) {
+    return '密码至少6位'
+  }
+  // bcrypt 仅使用前 72 字节。登录保留旧字符限制，避免锁住历史 Unicode 密码账号。
+  if (registration && Buffer.byteLength(body.password, 'utf8') > 72) {
+    return '密码不能超过 72 字节（中文通常占 3 字节）'
+  }
+  if (body.password.length > 72) {
+    return '密码不能超过 72 字符'
+  }
   return null
 }
 
 function validBirthday(value) {
-  if (value === null || value === '') return true // 明确清空生日，不把错误输入转换成 NULL。
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  if (value === null || value === '') {
+    return true
+  } // 明确清空生日，不把错误输入转换成 NULL。
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false
+  }
   const [year, month, day] = value.split('-').map(Number)
-  if (year < 1000 || month < 1 || month > 12 || day < 1) return false
+  if (year < 1000 || month < 1 || month > 12 || day < 1) {
+    return false
+  }
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
   const today = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -33,14 +55,18 @@ function validBirthday(value) {
 
 async function getMe(req, res) {
   const user = await userService.findById(req.user.id)
-  if (!user) return response.error(res, '用户不存在', 404, 404)
+  if (!user) {
+    return response.error(res, '用户不存在', 404, 404)
+  }
   user.application = await require('../services/applicationService').latest(req.user.id)
   response.success(res, user)
 }
 
 async function register(req, res) {
   const validation = validateCredentials(req.body, true)
-  if (validation) return response.error(res, validation)
+  if (validation) {
+    return response.error(res, validation)
+  }
   const { username, password } = req.body
 
   const existing = await userService.findByUsername(username)
@@ -54,14 +80,18 @@ async function register(req, res) {
     response.success(res, { id }, '注册成功')
   } catch (err) {
     // 查重与 INSERT 之间可能有另一请求创建同名账号，唯一约束是最终裁决。
-    if (err.code === 'ER_DUP_ENTRY') return response.error(res, '用户名已存在', 409, 409)
+    if (err.code === 'ER_DUP_ENTRY') {
+      return response.error(res, '用户名已存在', 409, 409)
+    }
     throw err
   }
 }
 
 async function login(req, res) {
   const validation = validateCredentials(req.body)
-  if (validation) return response.error(res, validation)
+  if (validation) {
+    return response.error(res, validation)
+  }
   const { username, password } = req.body
 
   const user = await userService.findByUsername(username)
@@ -81,7 +111,7 @@ async function login(req, res) {
   const token = jwt.sign(
     { id: user.id, username: user.username, role: user.role, ver: user.token_version || 0 },
     process.env.JWT_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '7d' },
   )
 
   require('../utils/mediaSession').issue(res, user)
@@ -93,10 +123,12 @@ async function changePassword(req, res) {
   if (typeof current_password !== 'string' || typeof new_password !== 'string') {
     return response.error(res, '当前密码和新密码不能为空')
   }
-  if (new_password.length < 8 || new_password.length > 72) {
-    return response.error(res, '新密码须为 8~72 个字符')
+  if (new_password.length < 8 || Buffer.byteLength(new_password, 'utf8') > 72) {
+    return response.error(res, '新密码至少 8 个字符，且不能超过 72 字节')
   }
-  if (new_password === current_password) return response.error(res, '新密码不能与当前密码相同')
+  if (new_password === current_password) {
+    return response.error(res, '新密码不能与当前密码相同')
+  }
   const credentials = await userService.findCredentialsById(req.user.id)
   if (!credentials || !(await bcrypt.compare(current_password, credentials.password))) {
     return response.error(res, '当前密码错误', 400, 400)
@@ -108,28 +140,46 @@ async function changePassword(req, res) {
 
 async function applyCreator(req, res) {
   const reason = req.body?.reason
-  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 500) return response.error(res, '请填写 1–500 字的申请理由')
+  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 500) {
+    return response.error(res, '请填写 1–500 字的申请理由')
+  }
   const result = await require('../services/applicationService').submit(req.user.id, reason.trim())
-  if (result === 'missing') return response.error(res, '用户不存在', 404, 404)
-  if (result === 'banned') return response.error(res, '账号已被封禁', 403, 403)
-  if (result === 'role') return response.error(res, '你已是创作者或管理员')
-  if (result === 'pending') return response.error(res, '申请审核中，请耐心等待')
+  if (result === 'missing') {
+    return response.error(res, '用户不存在', 404, 404)
+  }
+  if (result === 'banned') {
+    return response.error(res, '账号已被封禁', 403, 403)
+  }
+  if (result === 'role') {
+    return response.error(res, '你已是创作者或管理员')
+  }
+  if (result === 'pending') {
+    return response.error(res, '申请审核中，请耐心等待')
+  }
   response.success(res, result, '申请已提交，等待管理员审核')
 }
 
 async function uploadAvatar(req, res) {
-  if (!req.file) return response.error(res, '请选择图片')
+  if (!req.file) {
+    return response.error(res, '请选择图片')
+  }
   await validateImageFile(req.file)
   const result = await userService.uploadAvatar(req.user.id, req.file)
-  if (result.duplicate) return response.error(res, '与当前头像重复', 400, 400)
+  if (result.duplicate) {
+    return response.error(res, '与当前头像重复', 400, 400)
+  }
   response.success(res, { url: result.url }, '上传成功')
 }
 
 async function updateProfile(req, res) {
-  if (!isObjectBody(req.body)) return response.error(res, '个人资料格式错误')
+  if (!isObjectBody(req.body)) {
+    return response.error(res, '个人资料格式错误')
+  }
   const { nickname, bio, gender, birthday } = req.body
   for (const [field, value] of Object.entries({ nickname, bio, gender })) {
-    if (value !== undefined && value !== null && typeof value !== 'string') return response.error(res, `${field} 必须为文本或 null`)
+    if (value !== undefined && value !== null && typeof value !== 'string') {
+      return response.error(res, `${field} 必须为文本或 null`)
+    }
   }
   if (nickname && (nickname.length < 2 || nickname.length > 20)) {
     return response.error(res, '昵称需2~20个字符')
@@ -141,7 +191,9 @@ async function updateProfile(req, res) {
   if (gender && gender.length > 10) {
     return response.error(res, '性别字段不合法')
   }
-  if (birthday !== undefined && !validBirthday(birthday)) return response.error(res, '生日须为不晚于今天的有效日期（YYYY-MM-DD），或留空')
+  if (birthday !== undefined && !validBirthday(birthday)) {
+    return response.error(res, '生日须为不晚于今天的有效日期（YYYY-MM-DD），或留空')
+  }
   await userService.updateProfile(req.user.id, { nickname, bio, gender, birthday })
   response.success(res, null, '保存成功')
 }
@@ -149,10 +201,23 @@ async function updateProfile(req, res) {
 // GET /api/users/:id —— 他人主页（文章数/粉丝数/关注数；携带有效 token 时含 is_followed，D19）
 async function getProfile(req, res) {
   const id = +req.params.id
-  if (!Number.isInteger(id) || id < 1) return response.error(res, '用户不存在', 404, 404)
+  if (!Number.isInteger(id) || id < 1) {
+    return response.error(res, '用户不存在', 404, 404)
+  }
   const profile = await userService.getProfile(id, req.user ? req.user.id : null)
-  if (!profile) return response.error(res, '用户不存在', 404, 404)
+  if (!profile) {
+    return response.error(res, '用户不存在', 404, 404)
+  }
   response.success(res, profile)
 }
 
-module.exports = { register, login, changePassword, getMe, applyCreator, uploadAvatar, updateProfile, getProfile }
+module.exports = {
+  register,
+  login,
+  changePassword,
+  getMe,
+  applyCreator,
+  uploadAvatar,
+  updateProfile,
+  getProfile,
+}

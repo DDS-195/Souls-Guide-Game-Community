@@ -5,10 +5,14 @@ let checking = Promise.resolve()
 
 // The process owns reservations until the work finishes, even after HTTP disconnects.
 async function reserve(bytes, { env = process.env, statfs = fs.statfs } = {}) {
-  if (env.NODE_ENV !== 'production') return () => {}
+  if (env.NODE_ENV !== 'production') {
+    return () => {}
+  }
   const previous = checking
   let unlock
-  checking = new Promise(resolve => { unlock = resolve })
+  checking = new Promise((resolve) => {
+    unlock = resolve
+  })
   await previous
   try {
     const disk = await statfs(path.join(__dirname, '../../uploads'))
@@ -18,7 +22,14 @@ async function reserve(bytes, { env = process.env, statfs = fs.statfs } = {}) {
     }
     reserved += bytes
     let released = false
-    return () => { if (!released) { released = true; reserved -= bytes } }
-  } finally { unlock() }
+    return () => {
+      if (!released) {
+        released = true
+        reserved -= bytes
+      }
+    }
+  } finally {
+    unlock()
+  }
 }
 module.exports = { reserve }

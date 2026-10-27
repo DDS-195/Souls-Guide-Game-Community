@@ -13,11 +13,32 @@ defineEmits<{ (e: 'change', page: number): void }>()
 </script>
 
 <template>
-  <div v-if="pageCount > 1" class="pg">
-    <button class="pg-btn" :disabled="page <= 1" @click="$emit('change', page - 1)">‹ 上一页</button>
-    <span class="pg-info">{{ page }} / {{ pageCount }}</span>
-    <button class="pg-btn" :disabled="page >= pageCount" @click="$emit('change', page + 1)">下一页 ›</button>
-  </div>
+  <nav
+    v-if="pageCount > 1"
+    class="pg"
+    aria-label="文章分页"
+  >
+    <button
+      type="button"
+      class="pg-btn"
+      :disabled="page <= 1"
+      @click="$emit('change', page - 1)"
+      >← 上一页</button
+    >
+    <span
+      class="pg-info"
+      :aria-label="`第 ${page} 页，共 ${pageCount} 页`"
+      ><strong>{{ String(page).padStart(2, '0') }}</strong
+      ><span aria-hidden="true"> / </span>{{ String(pageCount).padStart(2, '0') }}</span
+    >
+    <button
+      type="button"
+      class="pg-btn"
+      :disabled="page >= pageCount"
+      @click="$emit('change', page + 1)"
+      >下一页 →</button
+    >
+  </nav>
 </template>
 
 <style scoped>
@@ -26,14 +47,22 @@ defineEmits<{ (e: 'change', page: number): void }>()
   justify-content: center;
   align-items: center;
   gap: 14px;
-  margin-top: 20px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
 }
 .pg-info {
   font-size: 0.8rem;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pg-info strong {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 .pg-btn {
-  padding: 5px 14px;
+  padding: 8px 15px;
+  min-height: 40px;
   border-radius: 6px;
   font-size: 0.78rem;
   cursor: pointer;
@@ -41,7 +70,10 @@ defineEmits<{ (e: 'change', page: number): void }>()
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   font-family: inherit;
-  transition: all var(--transition-fast);
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 .pg-btn:hover:not(:disabled) {
   color: var(--text-primary);

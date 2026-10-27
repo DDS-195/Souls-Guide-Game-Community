@@ -11,9 +11,25 @@ const notificationBatches = require('../../db/migrations/008_notification_batche
 const userManagement = require('../../db/migrations/009_user_management')
 const auditContext = require('../../db/migrations/010_audit_context')
 const analyticsCapacity = require('../../db/migrations/015_analytics_capacity')
-const migrations = [securityAssets, queryIndexes, analyticsMetrics, announcementLifecycle, postReviewVersions, creatorApplications, gameVersions, notificationBatches, userManagement, auditContext, require('../../db/migrations/011_notification_center'), require('../../db/migrations/012_comment_pagination'), require('../../db/migrations/013_post_writing'), require('../../db/migrations/014_guide_experience')]
+const migrations = [
+  securityAssets,
+  queryIndexes,
+  analyticsMetrics,
+  announcementLifecycle,
+  postReviewVersions,
+  creatorApplications,
+  gameVersions,
+  notificationBatches,
+  userManagement,
+  auditContext,
+  require('../../db/migrations/011_notification_center'),
+  require('../../db/migrations/012_comment_pagination'),
+  require('../../db/migrations/013_post_writing'),
+  require('../../db/migrations/014_guide_experience'),
+]
 
 async function runMigrations() {
+  // 按固定顺序执行未登记的迁移；DDL 的重入保护由各迁移自身负责，不假定可整体回滚。
   const connection = await pool.getConnection()
   try {
     await connection.execute(`
@@ -24,10 +40,20 @@ async function runMigrations() {
     `)
     const [rows] = await connection.execute('SELECT version FROM schema_migrations')
     const applied = new Set(rows.map((row) => row.version))
-    for (const migration of [...migrations, analyticsCapacity, require('../../db/migrations/016_post_revisions')]) {
-      if (applied.has(migration.version)) continue
+    for (const migration of [
+      ...migrations,
+      analyticsCapacity,
+      require('../../db/migrations/016_post_revisions'),
+      require('../../db/migrations/017_review_guards'),
+      require('../../db/migrations/018_feed_sort_indexes'),
+    ]) {
+      if (applied.has(migration.version)) {
+        continue
+      }
       await migration.up(connection)
-      await connection.execute('INSERT INTO schema_migrations (version) VALUES (?)', [migration.version])
+      await connection.execute('INSERT INTO schema_migrations (version) VALUES (?)', [
+        migration.version,
+      ])
       console.log(`[db] migration applied: ${migration.version}`)
     }
   } finally {

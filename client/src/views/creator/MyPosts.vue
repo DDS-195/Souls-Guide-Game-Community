@@ -10,15 +10,32 @@ import type { MyPost, PostStatus } from '../../types/api'
 import { errorMessage } from '../../utils/errors'
 
 const router = useRouter()
-const posts = ref<MyPost[]>([])
+type MyPostSummary = Pick<
+  MyPost,
+  | 'id'
+  | 'title'
+  | 'status'
+  | 'public_status'
+  | 'is_revision'
+  | 'reject_reason'
+  | 'content_version'
+  | 'view_count'
+  | 'created_at'
+>
+const posts = ref<MyPostSummary[]>([])
 const submittingId = ref<number | null>(null)
 const msg = ref('')
 const loading = ref(true)
 const loadError = ref('')
 
 const { page, total, pageCount, pageSize, go } = usePagination(10)
-const { next, isLatest } = useLatestRequest()
-const statusMap: Record<PostStatus, string> = { draft: '草稿', pending: '审核中', published: '已发布', rejected: '已驳回' }
+const { next, isLatest, signal } = useLatestRequest()
+const statusMap: Record<PostStatus, string> = {
+  draft: '草稿',
+  pending: '审核中',
+  published: '已发布',
+  rejected: '已驳回',
+}
 const statusColor: Record<PostStatus, string> = {
   draft: 'var(--text-muted)',
   pending: 'var(--amber)',
@@ -34,8 +51,10 @@ async function load() {
   loadError.value = ''
   try {
     // 4.1 契约 GET /posts/my/list：本人全部状态文章（含 reject_reason），详情仅 published 公开
-    const res = await postApi.getMyList({ page: page.value, pageSize })
-    if (!isLatest(sequence)) return
+    const res = await postApi.getMySummary({ page: page.value, pageSize }, signal())
+    if (!isLatest(sequence)) {
+      return
+    }
     posts.value = res.data.list || []
     total.value = res.data.total
     if (page.value > pageCount.value) {
@@ -43,14 +62,18 @@ async function load() {
       return load()
     }
   } catch {
-    if (isLatest(sequence)) loadError.value = '加载失败，请重试'
+    if (isLatest(sequence)) {
+      loadError.value = '加载失败，请重试'
+    }
   } finally {
-    if (isLatest(sequence)) loading.value = false
+    if (isLatest(sequence)) {
+      loading.value = false
+    }
   }
 }
 
 /** 草稿/被驳回的文章重新提交审核（POST /posts/:id/submit，draft/rejected → pending） */
-async function resubmit(p: MyPost) {
+async function resubmit(p: MyPostSummary) {
   submittingId.value = p.id
   try {
     await postApi.submit(p.id)
@@ -64,16 +87,31 @@ async function resubmit(p: MyPost) {
 }
 
 function goPage(nextPage: number) {
-  if (go(nextPage)) load()
+  if (go(nextPage)) {
+    load()
+  }
 }
 </script>
 
 <template>
   <div style="max-width: 900px; margin: 0 auto; padding: 20px; color: var(--text-primary)">
     <h2 style="font-family: Cinzel, serif; color: var(--amber); margin-bottom: 20px">我的作品</h2>
-    <p v-if="msg" style="text-align: center; color: var(--green); font-size: 0.82rem; margin-bottom: 10px">{{ msg }}</p>
-    <AppEmpty v-if="loading || loadError || !posts.length" :loading="loading" :error="loadError" empty-text="还没有作品" @retry="load" />
-    <div v-else style="display: flex; flex-direction: column; gap: 8px">
+    <p
+      v-if="msg"
+      style="text-align: center; color: var(--green); font-size: 0.82rem; margin-bottom: 10px"
+      >{{ msg }}</p
+    >
+    <AppEmpty
+      v-if="loading || loadError || !posts.length"
+      :loading="loading"
+      :error="loadError"
+      empty-text="还没有作品"
+      @retry="load"
+    />
+    <div
+      v-else
+      style="display: flex; flex-direction: column; gap: 8px"
+    >
       <div
         v-for="p in posts"
         :key="p.id"
@@ -100,10 +138,14 @@ function goPage(nextPage: number) {
               flex-wrap: wrap;
             "
           >
-            <span :style="{ color: statusColor[p.status] }">{{ p.is_revision ? '修订' : '' }}{{ statusMap[p.status] || p.status }}</span>
+            <span :style="{ color: statusColor[p.status] }"
+              >{{ p.is_revision ? '修订' : '' }}{{ statusMap[p.status] || p.status }}</span
+            >
             <span v-if="p.public_status === 'published'">原文章公开中</span>
             <span>{{ p.view_count }} 阅读 · {{ p.created_at?.slice(0, 10) }}</span>
-            <span v-if="p.status === 'rejected' && p.reject_reason" style="color: var(--red)"
+            <span
+              v-if="p.status === 'rejected' && p.reject_reason"
+              style="color: var(--red)"
               >驳回原因：{{ p.reject_reason }}</span
             >
           </div>
@@ -149,7 +191,12 @@ function goPage(nextPage: number) {
         </div>
       </div>
     </div>
-    <AppPagination v-if="!loading && !loadError" :page="page" :page-count="pageCount" @change="goPage" />
+    <AppPagination
+      v-if="!loading && !loadError"
+      :page="page"
+      :page-count="pageCount"
+      @change="goPage"
+    />
   </div>
 </template>
 

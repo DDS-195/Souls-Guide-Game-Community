@@ -6,7 +6,9 @@ module.exports = {
       ['idx_comments_post_parent_created', 'post_id,parent_id,created_at,id'],
     ]) {
       const [rows] = await db.execute('SHOW INDEX FROM comments WHERE Key_name=?', [name])
-      if (!rows.length) await db.execute(`ALTER TABLE comments ADD KEY ${name} (${columns})`)
+      if (!rows.length) {
+        await db.execute(`ALTER TABLE comments ADD KEY ${name} (${columns})`)
+      }
     }
   },
 }

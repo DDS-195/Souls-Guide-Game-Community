@@ -6,7 +6,11 @@ const authorize = require('../middlewares/authorize')
 const ah = require('../utils/asyncHandler')
 const rateLimit = require('../utils/rateLimit')
 const postController = require('../controllers/postController')
-const viewLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, message: '阅读上报过于频繁，请稍后再试' })
+const viewLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  message: '阅读上报过于频繁，请稍后再试',
+})
 
 // 公开接口
 router.get('/', ah(postController.getList))

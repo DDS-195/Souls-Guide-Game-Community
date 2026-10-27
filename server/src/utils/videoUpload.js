@@ -18,7 +18,10 @@ const videoChunkUpload = multer({
     // mimetype 缺失但扩展名在白名单 → 放行；安全边界 = 扩展名白名单不变
     if (file.mimetype.startsWith('video/')) {
       cb(null, true)
-    } else if (file.mimetype === 'application/octet-stream' && ALLOWED_EXT.includes(path.extname(file.originalname).toLowerCase())) {
+    } else if (
+      file.mimetype === 'application/octet-stream' &&
+      ALLOWED_EXT.includes(path.extname(file.originalname).toLowerCase())
+    ) {
       cb(null, true)
     } else {
       cb(new Error('只允许上传视频文件')) // errorHandler 按「只允许上传」前缀返回 400
@@ -27,4 +30,10 @@ const videoChunkUpload = multer({
   limits: { fileSize: CHUNK_LIMIT },
 })
 
-module.exports = { videoChunkUpload, ALLOWED_EXT, MAX_TOTAL_CHUNKS, MAX_CHUNK_SIZE, MAX_VIDEO_SIZE: MAX_CHUNK_SIZE * MAX_TOTAL_CHUNKS }
+module.exports = {
+  videoChunkUpload,
+  ALLOWED_EXT,
+  MAX_TOTAL_CHUNKS,
+  MAX_CHUNK_SIZE,
+  MAX_VIDEO_SIZE: MAX_CHUNK_SIZE * MAX_TOTAL_CHUNKS,
+}

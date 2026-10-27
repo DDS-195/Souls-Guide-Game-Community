@@ -1,92 +1,127 @@
 # 部署、迁移与恢复
 
-无域名/证书的受限IP演示请看 [IP-HTTP部署.md](./IP-HTTP部署.md)，使用独立HTTP覆盖配置；以下默认仍为HTTPS正式部署。
+本文针对当前单机 Docker Compose：mysql、server、nginx。默认使用 HTTPS；明确接受风险的无证书演示另看 [IP HTTP 指南](./IP-HTTP部署.md)。这是配置与操作指南，不是对最新线上状态或本次测试通过的声明。
 
-## 环境准备
+## 1. 部署方式与前提
 
-复制 `.env.example` 为 `.env`，至少替换：
+| 方式 | Compose 文件 | 说明 |
+| --- | --- | --- |
+| 基础 / 本地 | docker-compose.yml | 不应直接当成已完成生产安全配置 |
+| HTTPS | 基础 + docker-compose.prod.yml | 域名、证书、80/443；适合正常公开服务 |
+| HTTP 演示 | 基础 + docker-compose.prod-http.yml | IPv4、80、显式接受明文风险；不可叠加 HTTPS 覆盖 |
 
-- `MYSQL_ROOT_PASSWORD`：仅数据库初始化、健康检查和备份使用。
-- `MYSQL_PASSWORD`：应用最小权限用户 `souls_guide_app` 的密码。
-- `JWT_SECRET`：生产至少 32 字符随机值。
-- `ADMIN_INITIAL_PASSWORD`：首次启动临时提供，12–72 位并包含大小写、数字和特殊字符；创建/替换管理员后从环境中移除。
+准备 Linux、Docker Engine / Compose、构建及预检所需 Node.js 24。后端镜像安装 FFmpeg / ffprobe，前端镜像只复制预构建 dist。MySQL 与应用端口不直接映射公网；另在云安全组 / 主机防火墙配置实际需要的 HTTP/HTTPS 与受限 SSH。
 
-不要提交 `.env`、私钥或 `nginx/certs/`。
+基础配置有固定容器名，不适合未经调整就在同主机并行启动多套。2GiB 主机的内存上限、低磁盘阈值和转码并发是保护措施，不是容量保证。
 
-## 本地开发
+## 2. 首次部署：环境与前端构建
+
+在仓库根目录操作。若已有 .env 或数据卷，先转到第 5 节，不覆盖原配置。
 
 ```bash
-mysql -u root -p < server/db/schema.sql
-mysql -u root -p < server/db/seed.sql
-cd server && npm ci && npm run dev
-cd client && npm ci && npm run dev
+cp .env.example .env
+npm ci --prefix client
+npm run build --prefix client
 ```
 
-管理员不再由 seed 写固定密码；设置 `ADMIN_INITIAL_PASSWORD` 后首次启动后端即可创建。
+填写根目录 .env，替换全部 CHANGE_ME：
 
-## HTTPS Docker 部署
+- MYSQL_ROOT_PASSWORD：数据库初始化、健康检查和维护用，不注入应用作为 DB_PASSWORD。
+- MYSQL_USER / MYSQL_PASSWORD：默认 souls_guide_app，仅对业务库授予所需权限；当前应用启动执行迁移，因此需要数据库范围的 DDL + DML，并未完全分离运行与迁移账号。
+- JWT_SECRET / ANALYTICS_SALT：分别至少 32 字符，独立随机，不互相复用；应用数据库密码至少 16 字符。生产校验还会拒绝明显示例 / 弱值。
+- SITE_HOST / PUBLIC_ORIGIN：填写自己的真实域名及匹配的 https 源地址，不带路径或凭证。
+- ADMIN_INITIAL_PASSWORD：首次创建管理员时临时提供，12-72 字符，包含大小写、数字和特殊字符。成功创建后移除并按需重新创建应用容器，使环境变更生效。
+- MIN_UPLOAD_FREE_MB：默认预留 2048MiB，生产校验不允许低于 512MiB；这是磁盘保护阈值，不是用户配额。
+- LOG_RETENTION_DAYS：默认运行日志保留天数。
 
-在安装Node24、Docker并填写根目录`.env`、放置证书后，先运行 `node ops/preflight.cjs`。该只读检查使用生产Compose最终配置，核验密钥、数据库账号映射、公开端口、域名、证书有效期（至少7天）及证书私钥匹配；不会启动服务或输出凭证。它不验证CA信任链、DNS、防火墙和旧数据卷中的实际账号密码，不能替代服务器验收。默认检查本项目标准80/443部署，外置代理等其他拓扑需要另行调整。
+.env、证书私钥、日志、上传目录和备份不进入 Git。前端构建不能包含服务器 JWT / DB 密钥。
 
-预检与恢复专项测试：`node --test ops/preflight.test.cjs ops/restore.test.cjs`（需 Linux 和 OpenSSL）本轮17项通过；后端另有263项真实HTTP/MySQL/FFmpeg回归。完整Compose预检仍需在配置真实环境的服务器运行。
+## 3. HTTPS 配置、预检和启动
 
-将证书放到：
+放置自己的证书和私钥，注意权限：
 
 ```text
 nginx/certs/fullchain.pem
 nginx/certs/privkey.pem
 ```
 
-执行：
+在 Linux Shell 设置一致的项目 / 配置组合：
 
 ```bash
-npm ci --prefix client
-npm run build --prefix client
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+export COMPOSE_PROJECT_NAME=soulsguide
+export COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+node ops/preflight.cjs
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+sh ops/check.sh
 ```
 
-生产覆盖会启用 80→443、TLS、HSTS 和受限的一跳 `trust proxy`。应用使用独立数据库用户；root 不注入应用容器。
+preflight 只解析配置并检查域名、密钥要求、账号映射、公开端口、证书有效期和密钥匹配，不启动服务，不输出密钥。证书解析使用 Node 内置 crypto；相关证书测试夹具另需 OpenSSL。预检不能代替 DNS、CA 信任、公网可达、防火墙、旧卷真实账号与恢复验收。
 
-已有旧数据卷首次切换最小权限账号时，MySQL 官方初始化环境变量不会重新创建用户。应先由 DBA 创建/授权 `souls_guide_app` 到 `souls_guide.*`，再切换服务环境。
+Nginx 对外提供 dist、SPA fallback、API 与媒体代理。/uploads 先走后端可见性 / 所有权校验，不因为挂载共享卷就无条件直出。HTTPS 覆盖有 TLS / 跳转等指令；只有实际选用该组合才算启用。
 
-## Migration
+证书自动续期、外部监控和通知须另行设置，不是运行 Compose 后自动具备的能力。
 
-服务在监听端口前执行 `server/db/migrations/`，成功版本写入 `schema_migrations`。新环境先导入 `schema.sql`；已有环境不要重复导入完整 schema，可先运行 `npm run db:migrate --prefix server`，也可由新版本服务启动时执行增量 migration。上线顺序为：备份 → 执行兼容 migration → 启动服务 → 健康检查 → 再清理旧版本。
+## 4. 数据持久化与验收
 
-## 测试隔离
+命名卷分别保存 MySQL、uploads、运行日志。不要把 docker compose down -v 当作重启或升级，它会删除卷。
 
-`npm test` 只允许使用名称以 `_test` 结尾的数据库。默认根据 `DB_NAME` 生成 `<name>_test`，每次重建并在结束后销毁。若应用账号无建库权限，设置仅用于 CI/测试的 `TEST_DB_ADMIN_USER`、`TEST_DB_ADMIN_PASSWORD`。
+启动后至少验证：
 
-## 备份与恢复
+1. 三个容器状态、应用 readiness 与日志；/health/ready 仅供内网，Nginx 不公开。
+2. 公开列表 / 详情、登录身份和角色限制、草稿不可公开。
+3. 创作、提交审核、已发布修订及媒体访问。
+4. 真实视频的上传、探测 / 转码、Range 播放，以及重启后的分片恢复。
+5. 备份归档完整性，并在隔离环境演练恢复。
+
+healthcheck healthy 不能替代业务验收；Docker 不会因容器仅变为 unhealthy 就自动完成全部恢复。
+
+## 5. 已有环境升级
+
+先只读确认原项目名、Compose 组合、端口、容器和数据卷，保留原 .env、上传资源和数据库。仓库中的历史一次性发布脚本有固定镜像和路径，不可直接套用。
+
+建议顺序：
+
+1. 为数据库、uploads、私有配置创建可校验备份，保留旧源码 / 镜像与回退信息。
+2. 审阅迁移和契约变化，先在隔离环境验证，不重新导入完整 schema 到已有业务库。
+3. 构建候选前端与应用镜像，确认依赖和代理配置。
+4. 在维护窗口按相同项目名 / 卷切换，应用启动执行尚未登记的 migration。
+5. 验证健康、接口、权限与媒体，再结束维护。不要自动恢复旧数据库覆盖升级后新写入。
+
+旧 MySQL 数据卷不会因更改 MYSQL_USER / MYSQL_PASSWORD 自动重新创建或改密账号，需先通过受控数据库维护流程创建 / 授权 / 验证。
+
+数据库 DDL 不保证整批回滚；每个迁移负责重入保护，成功版本写入 schema_migrations。应用升级回退与数据库结构 / 数据回退不是同一操作。
+
+## 6. 备份
+
+以下脚本会暂停 server/nginx，阻止应用写入并复制一致的数据库和媒体；存在停站窗口。不得有其他程序同时写入数据库或卷。
+
+保持第 3 节的项目名及 Compose 组合，在仓库根目录执行：
 
 ```bash
-ALLOW_BACKUP_DOWNTIME=YES sh ./ops/backup.sh ./backups
-I_UNDERSTAND_DATA_WILL_BE_OVERWRITTEN=YES ./ops/restore.sh ./backups/<timestamp>
+ALLOW_BACKUP_DOWNTIME=YES sh ops/backup.sh ./backups
 ```
 
-备份在显式批准的维护窗口暂停 server/nginx（同时停止应用写入和清理任务），再复制 MySQL 与 uploads；期间不得有其他写库/写卷程序。脚本结束会恢复服务，备份默认保留 14 天。恢复失败则保持停服，避免半恢复数据对外提供。必须先在隔离环境演练。两个脚本默认使用生产 Compose 组合，运行目录必须是仓库根；自定义项目名时保持 COMPOSE_PROJECT_NAME 一致。
+脚本保存 SQL、uploads 和私有配置，验证归档并生成校验值，完成后恢复服务；默认保留 14 天。私有备份不能作为静态资源公开，也不能提交 Git。
 
-## 2026-09-13 生产配置补齐
+定时单元是可安装模板，不代表服务器已自动启用。安装、时区、执行用户、目录权限、异地副本与失败通知都需要在目标环境设置。
 
-2026-10-03复核：后端隔离Linux环境263 PASS / 0 FAIL，运行器及容量专项12项通过，Linux预检及恢复专项17项通过；前端9组回归、类型检查、构建及体积预算通过，Lint 0错误/0警告。经授权联网的前后端npm官方审计均为0项已知漏洞（不是无漏洞保证）。恢复专项采用假Docker验证安全流程，不等于真实生产灾备演练；详见《审计修复与发布-2026-10-03》。
+## 7. 恢复
 
-- 本地、CI、后端镜像统一 Node 24；本地以 `.nvmrc` 为准，镜像用 npm ci 安装锁定依赖。
-- `PUBLIC_ORIGIN=https://实际域名` 与 `SITE_HOST=实际域名` 必须一致，当前模板使用标准 443 端口。Nginx 拒绝其他 Host，定向到固定 HTTPS 域名，静态资源也带安全响应头。
-- 生产启动在数据库迁移前拒绝示例/弱密钥、密钥复用、root 数据库账号和跳过媒体检测。需自行设置独立随机 JWT_SECRET、ANALYTICS_SALT（至少32字符）、MYSQL_PASSWORD（至少16字符），应用读取映射后的 DB_PASSWORD。不要将值打印进日志或提交 Git。
-- 生产 CORS 限定网站源；应用隐藏框架响应头。仍需实际配置证书自动续期、安全组仅开放80/443和受限SSH。
-- 上传最低可用空间默认2048MB，可设 MIN_UPLOAD_FREE_MB（不低于512）；单进程最多6个在途上传/合并请求。空间不足、繁忙或无法检查磁盘均返回503。它是保护阈值，不是用户存储配额或原子磁盘预留，不能保证并发转码绝不耗尽空间。
-- `/health/ready` 检查数据库，失败503且不暴露内部错误；仅容器内访问，Nginx不公开它。Docker健康检查不会自动重启仅标记unhealthy的容器，仍需运维告警。
-- 生产应用启用 init、禁止新增权限、丢弃Linux capabilities，应用/Nginx Docker日志轮转。原有转码并发1、15分钟超时、非root运行继续保留。
-- CI增加生产Nginx镜像构建、临时证书配置检查和备份脚本语法检查；只有实际CI运行成功后才算容器验收通过。
+**恢复会覆盖当前数据库和媒体，仅在明确选择目标备份后执行。先另存当前状态，并先做隔离演练。**
 
-### 尚需部署环境执行
+保持相同项目名 / Compose，在仓库根目录把下面路径换成已核验的备份目录：
 
-仓库根目录执行 `sh ops/check.sh` 可只读检查 API/数据库与上传磁盘阈值，失败返回非零退出码；需要在服务器调度器中接入通知渠道。它不检查证书到期、公网可达或异机备份，不能替代外部监控。备份前先进入维护窗口，等待上传与转码结束；正常停服最多等待25秒请求排空，超时强制退出不能保证在途操作完成。
+```bash
+I_UNDERSTAND_DATA_WILL_BE_OVERWRITTEN=YES sh ops/restore.sh ./backups/YYYYMMDD-HHMMSS
+```
 
-安全补丁通过兼容更新锁文件落地；Express 的 qs 子依赖另使用 `^6.16.0` override，后续升级 Express 后应复核能否移除。
+恢复失败应按脚本保护保持停服，先排查，不把半恢复状态开放。夹具测试检查安全流程，但不等同真实灾备演练或已证明的 RPO/RTO。
 
-证书续期、云安全组、异机备份、备份定时调度和失败告警必须在实际服务器设置，本仓库不能代替它们。正式开放前完成真实视频、低磁盘、重启持久化、备份恢复演练，并审查依赖漏洞。更严格的迁移/运行数据库账号分离与用户上传总量配额仍未实现。
+## 8. 验证与已知边界
 
-## 当前验证边界
-
-本轮执行环境没有 Docker 和本机 ffmpeg/ffprobe，因此已完成代码、配置、前端构建和随机字节媒体协议测试，但实际容器 TLS 启动与真实 H.265/4K 转码仍须在带 Docker/FFmpeg 的部署机执行验收。
+- 运行 [测试指南](./testing.md) 中适合当前环境的检查，再确认当前提交的 CI。
+- 单进程上传锁、转码队列、限流内存状态不覆盖多实例；当前不是高可用集群。
+- 基础镜像标签和系统包并非全部 digest 固定，依赖锁文件不等于所有层完全不可变。
+- 不在长期指南放“本轮全部通过”或旧机器状态；历史报告见 [文档索引](./README.md)。

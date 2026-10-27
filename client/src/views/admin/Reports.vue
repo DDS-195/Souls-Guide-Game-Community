@@ -38,9 +38,13 @@ async function load() {
   error.value = ''
   try {
     const params: PageQuery & { status?: ReportStatus } = { page: page.value, pageSize }
-    if (tab.value !== 'all') params.status = tab.value
+    if (tab.value !== 'all') {
+      params.status = tab.value
+    }
     const r = await adminApi.getReports(params)
-    if (!isLatest(sequence)) return
+    if (!isLatest(sequence)) {
+      return
+    }
     list.value = r.data.list || []
     total.value = r.data.total || 0
     if (page.value > pageCount.value) {
@@ -48,23 +52,31 @@ async function load() {
       return load()
     }
   } catch (requestError: unknown) {
-    if (isLatest(sequence)) error.value = errorMessage(requestError, '加载失败，请重试')
+    if (isLatest(sequence)) {
+      error.value = errorMessage(requestError, '加载失败，请重试')
+    }
   } finally {
-    if (isLatest(sequence)) loading.value = false
+    if (isLatest(sequence)) {
+      loading.value = false
+    }
   }
 }
 
 onMounted(load)
 
 function switchTab(t: typeof tab.value) {
-  if (t === tab.value) return
+  if (t === tab.value) {
+    return
+  }
   tab.value = t
   reset()
   load()
 }
 
 function goPage(p: number) {
-  if (go(p)) load()
+  if (go(p)) {
+    load()
+  }
 }
 
 /** 解析 reason 的 "[类型] 内容" 前缀（D21 格式：举报类型以 [类型] 前缀并入 reason） */
@@ -86,8 +98,12 @@ function canJump(r: Report): boolean {
 }
 
 function targetUrl(r: Report): string {
-  if (r.target_type === 'user') return `/user/${r.target_id}`
-  if (r.target_type === 'post') return `/post/${r.target_id}`
+  if (r.target_type === 'user') {
+    return `/user/${r.target_id}`
+  }
+  if (r.target_type === 'post') {
+    return `/post/${r.target_id}`
+  }
   // comment：后端 reports 只存评论 id（未存所属文章 post_id），前端无法定位文章 → 不提供跳转
   // （原实现 comment 也跳 /post/:id，会落到评论 id 上必然 404）；此返回值仅在 canJump=true 时被消费
   return '/'
@@ -100,7 +116,9 @@ function openHandle(r: Report) {
 }
 
 async function confirmHandle() {
-  if (!handleTarget.value) return
+  if (!handleTarget.value) {
+    return
+  }
   try {
     await adminApi.resolveReport(handleTarget.value.id, {
       status: handleStatus.value,
@@ -116,14 +134,31 @@ async function confirmHandle() {
 </script>
 
 <template>
-  <div style="max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; color: var(--text-primary)">
+  <div
+    style="max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; color: var(--text-primary)"
+  >
     <!-- 头部 -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px">
+    <div
+      style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      "
+    >
       <div style="display: flex; align-items: center; gap: 10px">
         <h2 style="font-family: Cinzel, serif; color: var(--amber)">举报管理</h2>
-        <span v-if="!loading" class="badge">{{ total }} 条</span>
+        <span
+          v-if="!loading"
+          class="badge"
+          >{{ total }} 条</span
+        >
       </div>
-      <button class="refresh-btn" @click="load">↻ 刷新</button>
+      <button
+        class="refresh-btn"
+        @click="load"
+        >↻ 刷新</button
+      >
     </div>
 
     <!-- Tab 筛选 -->
@@ -140,20 +175,44 @@ async function confirmHandle() {
     </div>
 
     <!-- 加载/错误/空态（AppEmpty 统一三件套） -->
-    <AppEmpty v-if="loading || error || !list.length" :loading="loading" :error="error" empty-text="暂无举报" icon="🛡️" @retry="load" />
+    <AppEmpty
+      v-if="loading || error || !list.length"
+      :loading="loading"
+      :error="error"
+      empty-text="暂无举报"
+      icon="🛡️"
+      @retry="load"
+    />
 
     <!-- 举报列表 -->
     <template v-if="!loading && !error && list.length">
-      <div v-for="r in list" :key="r.id" class="report-card">
+      <div
+        v-for="r in list"
+        :key="r.id"
+        class="report-card"
+      >
         <div style="display: flex; align-items: flex-start; gap: 10px">
-          <span class="st-tag" :class="STATUS_META[r.status]?.cls">{{ STATUS_META[r.status]?.label }}</span>
+          <span
+            class="st-tag"
+            :class="STATUS_META[r.status]?.cls"
+            >{{ STATUS_META[r.status]?.label }}</span
+          >
           <div style="flex: 1; min-width: 0">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-              <span v-if="parseReason(r.reason).type" class="type-tag">{{ parseReason(r.reason).type }}</span>
+              <span
+                v-if="parseReason(r.reason).type"
+                class="type-tag"
+                >{{ parseReason(r.reason).type }}</span
+              >
               <span style="font-size: 0.8rem; color: var(--text-secondary)">
                 {{ TARGET_NAMES[r.target_type] || r.target_type }} #{{ r.target_id }}
               </span>
-              <router-link v-if="canJump(r)" :to="targetUrl(r)" class="view-link">查看原文 ›</router-link>
+              <router-link
+                v-if="canJump(r)"
+                :to="targetUrl(r)"
+                class="view-link"
+                >查看原文 ›</router-link
+              >
             </div>
             <div class="reason-text">{{ parseReason(r.reason).text }}</div>
             <div class="report-meta">
@@ -165,46 +224,96 @@ async function confirmHandle() {
               </template>
             </div>
           </div>
-          <button v-if="r.status === 'pending'" class="action-btn" @click="openHandle(r)">处理</button>
+          <button
+            v-if="r.status === 'pending'"
+            class="action-btn"
+            @click="openHandle(r)"
+            >处理</button
+          >
         </div>
       </div>
 
       <!-- 分页（AppPagination 统一控件） -->
-      <AppPagination :page="page" :page-count="pageCount" @change="goPage" />
+      <AppPagination
+        :page="page"
+        :page-count="pageCount"
+        @change="goPage"
+      />
     </template>
 
     <!-- 处理弹窗（AppModal 统一弹窗） -->
-    <AppModal :open="Boolean(handleTarget)" title="处理举报" @close="handleTarget = null"><template v-if="handleTarget">
-      <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.6">
-        {{ TARGET_NAMES[handleTarget.target_type] || handleTarget.target_type }} #{{ handleTarget.target_id }}
-        <span v-if="parseReason(handleTarget.reason).type" class="type-tag" style="margin-left: 6px">{{
-          parseReason(handleTarget.reason).type
-        }}</span
-        ><br />
-        <span style="color: var(--text-primary)">{{ parseReason(handleTarget.reason).text }}</span>
-      </div>
-      <div style="display: flex; gap: 10px; margin-bottom: 12px">
-        <label class="verdict" :class="{ selected: handleStatus === 'resolved' }">
-          <input v-model="handleStatus" type="radio" value="resolved" hidden />
-          <span>✅ 举报属实</span>
-        </label>
-        <label class="verdict" :class="{ selected: handleStatus === 'dismissed' }">
-          <input v-model="handleStatus" type="radio" value="dismissed" hidden />
-          <span>❌ 举报不属实</span>
-        </label>
-      </div>
-      <textarea
-        v-model="handleNote"
-        class="note-input"
-        rows="2"
-        maxlength="300"
-        placeholder="处理备注（选填，≤300 字，如已下架处理等）"
-      ></textarea>
-      <div style="display: flex; gap: 8px; margin-top: 12px">
-        <button class="modal-btn" @click="handleTarget = null">取消</button>
-        <button class="modal-btn primary" @click="confirmHandle">确认处理</button>
-      </div>
-    </template></AppModal>
+    <AppModal
+      :open="Boolean(handleTarget)"
+      title="处理举报"
+      @close="handleTarget = null"
+      ><template v-if="handleTarget">
+        <div
+          style="
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            line-height: 1.6;
+          "
+        >
+          {{ TARGET_NAMES[handleTarget.target_type] || handleTarget.target_type }}
+          #{{ handleTarget.target_id }}
+          <span
+            v-if="parseReason(handleTarget.reason).type"
+            class="type-tag"
+            style="margin-left: 6px"
+            >{{ parseReason(handleTarget.reason).type }}</span
+          ><br />
+          <span style="color: var(--text-primary)">{{
+            parseReason(handleTarget.reason).text
+          }}</span>
+        </div>
+        <div style="display: flex; gap: 10px; margin-bottom: 12px">
+          <label
+            class="verdict"
+            :class="{ selected: handleStatus === 'resolved' }"
+          >
+            <input
+              v-model="handleStatus"
+              type="radio"
+              value="resolved"
+              hidden
+            />
+            <span>✅ 举报属实</span>
+          </label>
+          <label
+            class="verdict"
+            :class="{ selected: handleStatus === 'dismissed' }"
+          >
+            <input
+              v-model="handleStatus"
+              type="radio"
+              value="dismissed"
+              hidden
+            />
+            <span>❌ 举报不属实</span>
+          </label>
+        </div>
+        <textarea
+          v-model="handleNote"
+          class="note-input"
+          rows="2"
+          maxlength="300"
+          placeholder="处理备注（选填，≤300 字，如已下架处理等）"
+        ></textarea>
+        <div style="display: flex; gap: 8px; margin-top: 12px">
+          <button
+            class="modal-btn"
+            @click="handleTarget = null"
+            >取消</button
+          >
+          <button
+            class="modal-btn primary"
+            @click="confirmHandle"
+            >确认处理</button
+          >
+        </div>
+      </template></AppModal
+    >
   </div>
 </template>
 

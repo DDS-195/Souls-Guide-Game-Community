@@ -15,7 +15,9 @@ import type { Post, ReviewPost } from '../../types/api'
 const list = ref<Post[]>([])
 const pageBack = inject(pageBackKey)
 function handlePageBack() {
-  if (busy.value) return true
+  if (busy.value) {
+    return true
+  }
   if (rejectOpen.value) {
     closeReject()
     return true
@@ -47,7 +49,9 @@ async function load() {
   error.value = ''
   try {
     const r = await adminApi.getPendingPosts({ page: page.value, pageSize })
-    if (seq !== listSeq) return
+    if (seq !== listSeq) {
+      return
+    }
     list.value = r.data.list
     total.value = r.data.total
     const last = Math.max(1, Math.ceil(total.value / pageSize))
@@ -56,13 +60,19 @@ async function load() {
       await load()
     }
   } catch (e) {
-    if (seq === listSeq) error.value = errorMessage(e, '加载失败，请重试')
+    if (seq === listSeq) {
+      error.value = errorMessage(e, '加载失败，请重试')
+    }
   } finally {
-    if (seq === listSeq) loading.value = false
+    if (seq === listSeq) {
+      loading.value = false
+    }
   }
 }
 async function openReview(id: number) {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   selectedId.value = id
   detail.value = null
   detailError.value = ''
@@ -73,15 +83,23 @@ async function openReview(id: number) {
   const seq = ++detailSeq
   try {
     const r = await adminApi.getReviewDetail(id)
-    if (seq === detailSeq) detail.value = r.data
+    if (seq === detailSeq) {
+      detail.value = r.data
+    }
   } catch (e) {
-    if (seq === detailSeq) detailError.value = errorMessage(e, '审阅详情加载失败')
+    if (seq === detailSeq) {
+      detailError.value = errorMessage(e, '审阅详情加载失败')
+    }
   } finally {
-    if (seq === detailSeq) detailLoading.value = false
+    if (seq === detailSeq) {
+      detailLoading.value = false
+    }
   }
 }
 function back() {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   detailSeq++
   selectedId.value = null
   detail.value = null
@@ -89,26 +107,39 @@ function back() {
   void load()
 }
 function goPage(p: number) {
-  if (go(p)) void load()
+  if (go(p)) {
+    void load()
+  }
 }
 function openReject() {
-  if (busy.value || stale.value) return
+  if (busy.value || stale.value) {
+    return
+  }
   rejectReason.value = ''
   rejectOpen.value = true
 }
 function closeReject() {
-  if (!busy.value) rejectOpen.value = false
+  if (!busy.value) {
+    rejectOpen.value = false
+  }
 }
 async function decide(approve: boolean) {
   const post = detail.value
-  if (!post || busy.value || stale.value || post.status !== 'pending') return
+  if (!post || busy.value || stale.value || post.status !== 'pending') {
+    return
+  }
   const reason = rejectReason.value.trim()
-  if (!approve && (!reason || reason.length > 200)) return toast('请填写 1 至 200 字驳回原因', 'error')
+  if (!approve && (!reason || reason.length > 200)) {
+    return toast('请填写 1 至 200 字驳回原因', 'error')
+  }
   busy.value = true
   decisionError.value = ''
   try {
-    if (approve) await adminApi.approvePost(post.id, post.content_version)
-    else await adminApi.rejectPost(post.id, reason, post.content_version)
+    if (approve) {
+      await adminApi.approvePost(post.id, post.content_version)
+    } else {
+      await adminApi.rejectPost(post.id, reason, post.content_version)
+    }
     toast(approve ? '已通过并发布，作者已收到通知' : '已驳回，作者已收到通知', 'success')
     rejectOpen.value = false
     selectedId.value = null
@@ -134,11 +165,15 @@ function displayTime(value?: string | null) {
     : '历史记录，提交时间未记录'
 }
 onMounted(() => {
-  if (pageBack) pageBack.value = handlePageBack
+  if (pageBack) {
+    pageBack.value = handlePageBack
+  }
   void load()
 })
 onBeforeUnmount(() => {
-  if (pageBack?.value === handlePageBack) pageBack.value = null
+  if (pageBack?.value === handlePageBack) {
+    pageBack.value = null
+  }
   listSeq++
   detailSeq++
 })
@@ -151,7 +186,12 @@ onBeforeUnmount(() => {
         <h2>内容审核</h2>
         <p v-if="selectedId === null">{{ total }} 篇待审 · 按提交时间排序</p>
       </div>
-      <button v-if="selectedId === null" :disabled="loading" @click="load">刷新</button>
+      <button
+        v-if="selectedId === null"
+        :disabled="loading"
+        @click="load"
+        >刷新</button
+      >
     </header>
 
     <template v-if="selectedId === null">
@@ -163,15 +203,31 @@ onBeforeUnmount(() => {
         @retry="load"
       />
       <template v-else>
-        <article v-for="post in list" :key="post.id" class="queue-card">
+        <article
+          v-for="post in list"
+          :key="post.id"
+          class="queue-card"
+        >
           <div class="queue-info">
             <h3>{{ post.title }}</h3>
-            <p>{{ post.username }} · {{ post.game_name }} · {{ post.category }}<span v-if="post.is_revision"> · 修订审核</span></p>
+            <p
+              >{{ post.username }} · {{ post.game_name }} ·
+              {{ post.category
+              }}<span v-if="post.is_revision"> · 修订审核</span></p
+            >
             <p>提交：{{ displayTime(post.submitted_at) }}</p>
           </div>
-          <button class="primary" @click="openReview(post.id)">审阅</button>
+          <button
+            class="primary"
+            @click="openReview(post.id)"
+            >审阅</button
+          >
         </article>
-        <AppPagination :page="page" :page-count="pageCount" @change="goPage" />
+        <AppPagination
+          :page="page"
+          :page-count="pageCount"
+          @change="goPage"
+        />
       </template>
     </template>
     <template v-else>
@@ -181,62 +237,131 @@ onBeforeUnmount(() => {
         :error="detailError"
         @retry="openReview(selectedId!)"
       />
-      <article v-else-if="detail" class="detail-card">
+      <article
+        v-else-if="detail"
+        class="detail-card"
+      >
         <header>
           <h3 class="title">{{ detail.title }}</h3>
           <p>{{ detail.username }} · {{ detail.game_name }} · {{ detail.category }}</p>
           <p>提交：{{ displayTime(detail.submitted_at) }}</p>
           <p v-if="detail.tags.length">标签：{{ detail.tags.join(' · ') }}</p>
         </header>
-        <p v-if="detail.is_revision" class="notice">当前审阅的是修订版，原文章仍公开；通过后替换，驳回不影响原文章。</p>
-        <p v-if="detail.status !== 'pending'" class="notice">该文章已不在待审状态，请返回列表查看其他文章。</p>
-        <section v-if="detail.cover" class="cover-section" aria-label="文章封面">
+        <p
+          v-if="detail.is_revision"
+          class="notice"
+          >当前审阅的是修订版，原文章仍公开；通过后替换，驳回不影响原文章。</p
+        >
+        <p
+          v-if="detail.status !== 'pending'"
+          class="notice"
+          >该文章已不在待审状态，请返回列表查看其他文章。</p
+        >
+        <section
+          v-if="detail.cover"
+          class="cover-section"
+          aria-label="文章封面"
+        >
           <p>封面</p>
-          <img :src="detail.cover" alt="文章封面" class="cover" />
+          <img
+            :src="detail.cover"
+            alt="文章封面"
+            class="cover"
+          />
         </section>
         <PostBody :post="detail" />
-        <details v-if="detail.reviews.length" class="history">
+        <details
+          v-if="detail.reviews.length"
+          class="history"
+        >
           <summary>最近审核记录（最多 20 条）</summary>
-          <article v-for="review in detail.reviews" :key="review.id">
+          <article
+            v-for="review in detail.reviews"
+            :key="review.id"
+          >
             <p>
-              {{ review.decision === 'published' ? '通过' : '驳回' }} · {{ review.reviewer_username }} ·
+              {{ review.decision === 'published' ? '通过' : '驳回' }} ·
+              {{ review.reviewer_username }} ·
               {{ displayTime(review.created_at) }}
             </p>
             <p v-if="review.reason">{{ review.reason }}</p>
           </article>
         </details>
-        <p v-if="decisionError" class="notice" role="alert">{{ decisionError }}</p>
-        <div v-if="stale" class="actions">
-          <button :disabled="busy" @click="openReview(selectedId!)">重新加载并审阅</button>
+        <p
+          v-if="decisionError"
+          class="notice"
+          role="alert"
+          >{{ decisionError }}</p
+        >
+        <div
+          v-if="stale"
+          class="actions"
+        >
+          <button
+            :disabled="busy"
+            @click="openReview(selectedId!)"
+            >重新加载并审阅</button
+          >
         </div>
-        <footer v-else-if="detail.status === 'pending'" class="actions">
-          <button class="danger" :disabled="busy" @click="openReject">驳回</button>
-          <button class="primary" :disabled="busy" @click="decide(true)">{{ busy ? '处理中…' : '通过并发布' }}</button>
+        <footer
+          v-else-if="detail.status === 'pending'"
+          class="actions"
+        >
+          <button
+            class="danger"
+            :disabled="busy"
+            @click="openReject"
+            >驳回</button
+          >
+          <button
+            class="primary"
+            :disabled="busy"
+            @click="decide(true)"
+            >{{ busy ? '处理中…' : '通过并发布' }}</button
+          >
         </footer>
       </article>
     </template>
 
-    <AppModal :open="Boolean(rejectOpen && detail)" title="驳回文章" @close="closeReject"><template v-if="rejectOpen && detail">
-      <p>《{{ detail.title }}》</p>
-      <p class="modal-hint">请说明需要修改的地方，作者会收到此原因。</p>
-      <label for="reject-reason">驳回原因</label>
-      <textarea
-        id="reject-reason"
-        v-model="rejectReason"
-        :disabled="busy"
-        maxlength="200"
-        rows="4"
-        placeholder="例如：关键打法缺少说明，请补充操作步骤。"
-      />
-      <p class="modal-hint">{{ rejectReason.length }}/200</p>
-      <p v-if="decisionError" class="notice" role="alert">{{ decisionError }}</p>
-      <div class="actions">
-        <button :disabled="busy" @click="closeReject">取消</button>
-        <button class="danger" :disabled="busy || !rejectReason.trim()" @click="decide(false)">
-          {{ busy ? '处理中…' : '确认驳回' }}
-        </button>
-      </div>
-    </template></AppModal>
+    <AppModal
+      :open="Boolean(rejectOpen && detail)"
+      title="驳回文章"
+      @close="closeReject"
+      ><template v-if="rejectOpen && detail">
+        <p>《{{ detail.title }}》</p>
+        <p class="modal-hint">请说明需要修改的地方，作者会收到此原因。</p>
+        <label for="reject-reason">驳回原因</label>
+        <textarea
+          id="reject-reason"
+          v-model="rejectReason"
+          :disabled="busy"
+          maxlength="200"
+          rows="4"
+          placeholder="例如：关键打法缺少说明，请补充操作步骤。"
+        />
+        <p class="modal-hint">{{ rejectReason.length }}/200</p>
+        <p
+          v-if="decisionError"
+          class="notice"
+          role="alert"
+          >{{ decisionError }}</p
+        >
+        <div class="actions">
+          <button
+            :disabled="busy"
+            @click="closeReject"
+            >取消</button
+          >
+          <button
+            class="danger"
+            :disabled="busy || !rejectReason.trim()"
+            @click="decide(false)"
+          >
+            {{ busy ? '处理中…' : '确认驳回' }}
+          </button>
+        </div>
+      </template></AppModal
+    >
   </main>
 </template>
 

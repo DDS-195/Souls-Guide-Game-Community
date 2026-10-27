@@ -26,8 +26,12 @@ function adminConnectionOptions() {
 }
 
 function targetScript(filename, databaseName) {
-  return fs.readFileSync(path.join(SERVER_ROOT, 'db', filename), 'utf8')
-    .replace(/CREATE DATABASE IF NOT EXISTS souls_guide/g, `CREATE DATABASE IF NOT EXISTS \`${databaseName}\``)
+  return fs
+    .readFileSync(path.join(SERVER_ROOT, 'db', filename), 'utf8')
+    .replace(
+      /CREATE DATABASE IF NOT EXISTS souls_guide/g,
+      `CREATE DATABASE IF NOT EXISTS \`${databaseName}\``,
+    )
     .replace(/USE souls_guide;/g, `USE \`${databaseName}\`;`)
 }
 
@@ -40,7 +44,9 @@ async function prepareTestDatabase({ onCreated = () => {} } = {}) {
   const db = await mysql.createConnection(adminConnectionOptions())
   try {
     // CREATE without IF NOT EXISTS refuses another run's database; never erase it.
-    await db.query(`CREATE DATABASE \`${databaseName}\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
+    await db.query(
+      `CREATE DATABASE \`${databaseName}\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    )
     onCreated(databaseName)
     await db.query(targetScript('schema.sql', databaseName))
     await db.query(targetScript('seed.sql', databaseName))
@@ -48,7 +54,7 @@ async function prepareTestDatabase({ onCreated = () => {} } = {}) {
     await db.execute(
       `INSERT INTO \`${databaseName}\`.users (username, password, role, apply_status)
        VALUES ('admin', ?, 'admin', 'approved')`,
-      [password]
+      [password],
     )
   } finally {
     await db.end()

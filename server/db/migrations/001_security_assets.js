@@ -2,14 +2,16 @@ async function hasColumn(db, table, column) {
   const [rows] = await db.execute(
     `SELECT 1 FROM information_schema.COLUMNS
      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1`,
-    [table, column]
+    [table, column],
   )
   return rows.length > 0
 }
 
 async function up(db) {
   if (!(await hasColumn(db, 'users', 'token_version'))) {
-    await db.execute('ALTER TABLE users ADD COLUMN token_version INT NOT NULL DEFAULT 0 AFTER status')
+    await db.execute(
+      'ALTER TABLE users ADD COLUMN token_version INT NOT NULL DEFAULT 0 AFTER status',
+    )
   }
 
   await db.execute(`

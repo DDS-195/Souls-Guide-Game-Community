@@ -17,8 +17,8 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 
   nginx:
     environment:
@@ -26,13 +26,13 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
     build:
       context: .
       dockerfile: nginx/Dockerfile.prod
     ports:
-      - "443:443"
+      - '443:443'
     volumes:
       - server-uploads:/usr/share/nginx/html/uploads:ro
       - ./nginx/certs:/etc/nginx/certs:ro

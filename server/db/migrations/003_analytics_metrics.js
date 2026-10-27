@@ -2,7 +2,7 @@ async function hasColumn(db, table, column) {
   const [rows] = await db.execute(
     `SELECT 1 FROM information_schema.COLUMNS
      WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=? LIMIT 1`,
-    [table, column]
+    [table, column],
   )
   return rows.length > 0
 }
@@ -11,7 +11,7 @@ async function hasIndex(db, table, indexName) {
   const [rows] = await db.execute(
     `SELECT 1 FROM information_schema.STATISTICS
      WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND INDEX_NAME=? LIMIT 1`,
-    [table, indexName]
+    [table, indexName],
   )
   return rows.length > 0
 }
@@ -21,9 +21,13 @@ async function up(db) {
     await db.execute('ALTER TABLE posts ADD COLUMN published_at DATETIME DEFAULT NULL AFTER status')
   }
   // 只能作为历史基线估算，不能据此生成伪造的每日互动趋势。
-  await db.execute("UPDATE posts SET published_at=created_at WHERE status='published' AND published_at IS NULL")
+  await db.execute(
+    "UPDATE posts SET published_at=created_at WHERE status='published' AND published_at IS NULL",
+  )
   if (!(await hasIndex(db, 'posts', 'idx_posts_user_published'))) {
-    await db.execute('ALTER TABLE posts ADD INDEX idx_posts_user_published (user_id, status, published_at)')
+    await db.execute(
+      'ALTER TABLE posts ADD INDEX idx_posts_user_published (user_id, status, published_at)',
+    )
   }
 
   await db.execute(`

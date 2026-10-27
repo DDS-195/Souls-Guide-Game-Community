@@ -37,14 +37,18 @@ function setDark(dark: boolean) {
   }
 }
 function onStorage(event: StorageEvent) {
-  if (event.key === 'theme' || event.key === null) apply(readPreference())
+  if (event.key === 'theme' || event.key === null) {
+    apply(readPreference())
+  }
 }
 window.addEventListener('storage', onStorage)
-if (import.meta.hot) import.meta.hot.dispose(() => {
-  window.removeEventListener('storage', onStorage)
-  cancelAnimationFrame(restoreFrame)
-  document.documentElement.classList.remove('theme-switching')
-})
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    window.removeEventListener('storage', onStorage)
+    cancelAnimationFrame(restoreFrame)
+    document.documentElement.classList.remove('theme-switching')
+  })
+}
 
 export function useTheme() {
   return { isDark: readonly(isDark), setDark, toggle: () => setDark(!isDark.value) }
