@@ -12,15 +12,21 @@
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-5fa04e)
 ![MySQL 8](https://img.shields.io/badge/MySQL-8-4479a1)
 
-[功能概览](#功能概览) · [快速开始](#快速开始) · [项目文档](./docs/README.md) · [部署指南](./docs/deployment.md) · [OpenAPI](./docs/openapi.json)
+[界面预览](#界面预览) · [功能概览](#功能概览) · [快速开始](#快速开始) · [项目文档](./docs/README.md) · [部署指南](./docs/deployment.md) · [OpenAPI](./docs/openapi.json)
 
 </div>
 
 SoulsGuide 围绕“创作 → 审核 → 发布 → 阅读与互动”组织业务，包含 Vue 响应式前端、Express API、MySQL 数据一致性和媒体上传处理，以及 Docker Compose 单机部署。项目用于全栈开发实践与技术展示，不宣称多机高可用或零停机发布。
 
-## 项目预览
+## 界面预览
 
-![SoulsGuide 桌面端首页](./docs/images/home-desktop.png)
+![SoulsGuide 社区首页与攻略列表](./docs/images/home-desktop.png)
+
+| 攻略图文视频详情 | 正文阅读与多级评论互动 |
+| :---: | :---: |
+| ![攻略图文视频详情页](./docs/images/post-detail.png) | ![攻略正文与多级评论页](./docs/images/post-comments.png) |
+| **攻略创作与视频分片上传** | **内容审核工作台（新稿 / 修订）** |
+| ![攻略创作与视频分片上传发布页](./docs/images/creator-write.png) | ![后台内容审核工作台](./docs/images/admin-pending.png) |
 
 <details>
 <summary>查看移动端预览</summary>
@@ -29,7 +35,7 @@ SoulsGuide 围绕“创作 → 审核 → 发布 → 阅读与互动”组织业
 
 </details>
 
-截图采集于 2026-10-09，展示历史验收版本与示例内容；当前交互以源码和实际运行版本为准。全新数据库只初始化游戏，不自动导入截图中的文章、账号或媒体。
+桌面端截图采集于 2026-12-10（`1440×900` 视口，基于本地运行环境与示例数据实拍，不含真实凭证或敏感信息；移动端预览保留 2026-10-09 验收记录）。全新数据库只初始化游戏，不自动导入截图中的文章、账号或媒体。
 
 [在线演示（HTTP）](http://116.62.158.251/)：仅供演示，访问情况取决于服务器状态。当前未启用传输加密，请勿提交真实个人资料或复用其他网站的密码。
 
