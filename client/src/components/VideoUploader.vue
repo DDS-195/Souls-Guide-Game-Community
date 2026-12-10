@@ -3,6 +3,7 @@ import { ref, onUnmounted } from 'vue'
 import SparkMD5 from 'spark-md5'
 import { mediaApi } from '../api'
 import { toast } from '../utils/toast'
+import { errorMessage } from '../utils/errors'
 
 /**
  * 视频分片断点续传组件（D12/D13）
@@ -160,8 +161,11 @@ async function upload(file: File) {
     if (disposed) {
       return
     } // 卸载中断：不提示（页面已离开）
-    const message = err instanceof Error ? err.message : ''
-    toast('视频上传失败：' + (message === 'cancelled' ? '已取消' : message || '网络错误'), 'error')
+    const message =
+      err instanceof Error && err.message === 'cancelled'
+        ? '已取消'
+        : errorMessage(err, '网络错误')
+    toast('视频上传失败：' + message, 'error')
   } finally {
     uploading.value = false
     controller = null
@@ -235,11 +239,13 @@ async function remove() {
       ></video>
       <div class="vz-actions">
         <button
+          type="button"
           class="vz-btn"
           @click="fileInput?.click()"
           >替换视频</button
         >
         <button
+          type="button"
           class="vz-btn vz-btn-danger"
           @click="remove"
           >移除</button
@@ -249,7 +255,12 @@ async function remove() {
     <div
       v-else
       class="vz-empty"
+      role="button"
+      tabindex="0"
+      aria-label="选择并上传主视频"
       @click="fileInput?.click()"
+      @keydown.enter.prevent="fileInput?.click()"
+      @keydown.space.prevent="fileInput?.click()"
     >
       <svg
         viewBox="0 0 24 24"

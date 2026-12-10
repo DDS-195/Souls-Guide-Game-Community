@@ -58,11 +58,6 @@ const locked = computed(
 onBeforeUnmount(() => next())
 
 const ROLE_LABEL: Record<string, string> = { admin: '管理员', creator: '创作者', user: '普通用户' }
-const ROLE_CLS: Record<string, string> = {
-  admin: 'role-admin',
-  creator: 'role-creator',
-  user: 'role-user',
-}
 
 async function load() {
   const sequence = next()
@@ -211,166 +206,88 @@ async function confirmDel() {
   <div class="users-page">
     <!-- 头部 -->
     <div class="page-heading">
-      <div style="display: flex; align-items: center; gap: 10px">
+      <div class="page-heading-title">
         <h2>用户管理</h2>
-        <span
-          v-if="!loading"
-          class="badge"
-          >{{ total }} 人</span
-        >
+        <span v-if="!loading" class="user-count">{{ total }} 人</span>
       </div>
-      <button
-        class="refresh-btn"
-        :disabled="locked"
-        @click="load"
-        >刷新</button
-      >
+      <button class="refresh-btn" :disabled="locked" @click="load">刷新</button>
     </div>
 
     <!-- 加载/错误/空态（AppEmpty 统一三件套） -->
-    <form
-      class="filters"
-      @submit.prevent="search"
-    >
-      <input
-        v-model="keyword"
-        maxlength="100"
-        placeholder="用户名、昵称或完整 ID"
-        aria-label="搜索用户"
-      />
-      <select
-        v-model="role"
-        aria-label="角色"
-        ><option value="">全部角色</option
-        ><option value="user">普通用户</option
-        ><option value="creator">创作者</option
-        ><option value="admin">管理员</option></select
-      >
-      <select
-        v-model="status"
-        aria-label="账号状态"
-        ><option value="">全部状态</option
-        ><option value="1">正常</option
-        ><option value="0">已封禁</option></select
-      >
-      <button
-        class="refresh-btn"
-        :disabled="loading || actionUserId !== null || delOpen || !!banTarget"
-        >查询</button
-      >
+    <form class="filters" @submit.prevent="search">
+      <input v-model="keyword" maxlength="100" placeholder="用户名、昵称或完整 ID" aria-label="搜索用户" />
+      <select v-model="role" aria-label="角色">
+        <option value="">全部角色</option>
+        <option value="user">普通用户</option>
+        <option value="creator">创作者</option>
+        <option value="admin">管理员</option>
+      </select>
+      <select v-model="status" aria-label="账号状态">
+        <option value="">全部状态</option>
+        <option value="1">正常</option>
+        <option value="0">已封禁</option>
+      </select>
+      <button class="refresh-btn" :disabled="loading || actionUserId !== null || delOpen || !!banTarget">查询</button>
     </form>
     <AppEmpty
       v-if="loading || error || !list.length"
       :loading="loading"
       :error="error"
       empty-text="暂无用户"
-      icon="👥"
       @retry="load"
     />
 
     <!-- 用户列表 -->
-    <div
-      v-if="!loading && !error && list.length"
-      class="user-list"
-    >
-      <div
-        v-for="u in list"
-        :key="u.id"
-        class="user-card"
-      >
-        <!-- 头像：点击跳转个人主页（UserAvatar 统一头像+兜底） -->
-        <router-link
-          :to="`/user/${u.id}`"
-          class="avatar-link"
-        >
-          <UserAvatar
-            :src="u.avatar"
-            :name="u.username || '?'"
-            :size="42"
-          />
+    <div v-if="!loading && !error && list.length" class="user-list">
+      <div v-for="u in list" :key="u.id" class="user-row">
+        <router-link :to="`/user/${u.id}`" class="user-identity" :title="u.nickname || u.username">
+          <UserAvatar :src="u.avatar" :name="u.username || '?'" :size="36" />
+          <span class="user-info">
+            <span class="user-name">{{ u.nickname || u.username }}</span>
+            <span class="identity">@{{ u.username }} · ID {{ u.id }}</span>
+          </span>
         </router-link>
-        <div class="user-info">
-          <div class="user-title">
-            <router-link
-              :to="`/user/${u.id}`"
-              class="user-name"
-              :title="u.nickname || u.username"
-              >{{ u.nickname || u.username }}</router-link
-            >
-            <span
-              class="role-tag"
-              :class="ROLE_CLS[u.role]"
-              >{{ ROLE_LABEL[u.role] || u.role }}</span
-            >
-          </div>
-          <p
-            class="identity"
-            :title="'@' + u.username"
-            >@{{ u.username }} · ID {{ u.id }}</p
-          >
-          <div class="user-meta"
-            ><span :class="{ 'is-banned': u.status === 0 }">{{
-              u.status === 0 ? '已封禁' : '正常'
-            }}</span
-            ><span
-              >注册于
+        <div class="user-attributes">
+          <span class="user-role">{{ ROLE_LABEL[u.role] || u.role }}</span>
+          <div class="user-meta">
+            <span :class="{ 'is-banned': u.status === 0 }">{{ u.status === 0 ? '已封禁' : '正常' }}</span>
+            <span>
+              注册于
               {{
                 u.created_at
                   ? new Date(u.created_at).toLocaleDateString('zh-CN', {
                       timeZone: 'Asia/Shanghai',
                     })
                   : '未知'
-              }}</span
-            ></div
-          >
+              }}
+            </span>
+          </div>
         </div>
-        <div
-          class="row-actions"
-          @keydown.esc="moreId = null"
-          @focusout="closeMoreOnBlur"
-        >
+        <div class="row-actions" @keydown.esc="moreId = null" @focusout="closeMoreOnBlur">
+          <button v-if="u.role !== 'admin'" class="ban-btn" :disabled="actionUserId !== null" @click="openBan(u)">
+            {{ actionUserId === u.id ? '处理中...' : u.status === 1 ? '封禁' : '解封' }}
+          </button>
+          <span v-else class="protected-label">受保护账号</span>
           <button
             v-if="u.role !== 'admin'"
             class="ban-btn"
-            :class="u.status === 1 ? 'do-ban' : 'do-unban'"
-            :disabled="actionUserId !== null"
-            @click="openBan(u)"
-          >
-            {{ actionUserId === u.id ? '处理中...' : u.status === 1 ? '封禁' : '解封' }}
-          </button>
-          <span
-            v-else
-            class="protected-label"
-            >受保护账号</span
-          >
-          <button
-            v-if="u.role !== 'admin'"
-            class="ban-btn more-btn"
             :aria-expanded="moreId === u.id"
+            :aria-label="'更多操作：' + u.username"
             :disabled="actionUserId !== null"
             @click="moreId = moreId === u.id ? null : u.id"
           >
             更多
           </button>
-          <div
-            v-if="moreId === u.id && u.role !== 'admin'"
-            class="more-panel"
-            ><button
-              class="ban-btn do-del"
-              :disabled="actionUserId !== null || delDeleting"
-              @click="openDelete(u)"
-              >永久删除</button
-            ></div
-          >
+          <div v-if="moreId === u.id && u.role !== 'admin'" class="more-panel">
+            <button class="ban-btn do-del" :disabled="actionUserId !== null || delDeleting" @click="openDelete(u)">
+              永久删除
+            </button>
+          </div>
         </div>
       </div>
 
       <!-- 分页（AppPagination 统一控件） -->
-      <AppPagination
-        :page="page"
-        :page-count="pageCount"
-        @change="goPage"
-      />
+      <AppPagination :page="page" :page-count="pageCount" @change="goPage" />
     </div>
 
     <!-- 删除确认弹窗（AppModal 统一弹窗）：红色警告 + 二次确认 -->
@@ -480,50 +397,182 @@ async function confirmDel() {
 
 <style scoped>
 .users-page {
-  width: 100%;
-  max-width: 592px;
-  box-sizing: border-box;
-  margin: auto;
+  max-width: 760px;
+  margin: 0 auto;
   padding: 24px 16px 40px;
   color: var(--text-primary);
 }
-.user-list {
-  width: 100%;
-  max-width: 560px;
-  margin-inline: auto;
+.page-heading,
+.page-heading-title {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
 }
 .page-heading {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.page-heading-title {
+  flex-wrap: wrap;
 }
 .page-heading h2 {
   margin: 0;
-  color: var(--amber);
+  font-size: 1.375rem;
+}
+.user-count {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .filters {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 120px 120px 72px;
   gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 input,
 select,
-textarea {
-  padding: 9px;
+textarea,
+.refresh-btn {
+  min-width: 0;
+  padding: 8px;
   background: var(--bg-card);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font: inherit;
   font-size: 0.85rem;
-  box-sizing: border-box;
 }
-.filters input {
-  flex: 1;
-  min-width: 170px;
+.filters input,
+.filters select,
+.filters button {
+  min-height: 40px;
+  width: 100%;
+}
+.refresh-btn {
+  padding-inline: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.refresh-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+.refresh-btn:disabled,
+.ban-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.user-list {
+  border-top: 1px solid var(--border-subtle);
+}
+.user-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 188px 112px;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.user-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  border-radius: var(--radius-sm);
+}
+.user-info {
+  min-width: 0;
+}
+.user-name,
+.identity {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.user-identity:hover .user-name {
+  color: var(--amber);
+}
+.identity {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.user-attributes {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.user-role {
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+.user-meta {
+  display: grid;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.is-banned {
+  color: var(--red);
+}
+.row-actions {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.ban-btn {
+  flex-shrink: 0;
+  width: 52px;
+  min-height: 40px;
+  padding: 4px 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+.ban-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.protected-label {
+  text-align: center;
+  width: 100%;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.more-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 10;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  box-shadow: 0 6px 20px #0003;
+}
+.more-panel .do-del {
+  width: 100px;
+  color: var(--red);
 }
 label {
   display: block;
@@ -535,132 +584,11 @@ label textarea {
   width: 100%;
   margin-top: 8px;
 }
-.identity {
-  margin: 0 0 6px;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
 .modal-actions {
   display: flex;
   gap: 10px;
   margin-top: 18px;
 }
-.badge {
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  background: var(--amber-glow);
-  color: var(--amber);
-}
-.refresh-btn {
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 0.78rem;
-  cursor: pointer;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  font-family: inherit;
-  transition: all var(--transition-fast);
-}
-.refresh-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--text-muted);
-}
-.refresh-btn:disabled,
-.ban-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.user-card {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 112px;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  margin-bottom: 8px;
-}
-.avatar-link {
-  flex-shrink: 0;
-  text-decoration: none;
-  display: inline-flex;
-  transition: opacity var(--transition-fast);
-}
-.avatar-link:hover {
-  opacity: 0.85;
-}
-.user-name {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: none;
-  transition: color var(--transition-fast);
-}
-.user-name:hover {
-  color: var(--amber);
-}
-
-.role-tag {
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.65rem;
-  font-weight: 600;
-}
-.role-admin {
-  background: var(--amber-glow);
-  color: var(--amber);
-}
-.role-creator {
-  background: rgba(59, 157, 181, 0.12);
-  color: var(--cyan);
-}
-.role-user {
-  background: var(--border-subtle);
-  color: var(--text-muted);
-}
-.ban-tag {
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  background: rgba(196, 75, 75, 0.12);
-  color: var(--red);
-}
-
-.ban-btn {
-  flex-shrink: 0;
-  padding: 5px 14px;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.78rem;
-  cursor: pointer;
-  font-family: inherit;
-  transition: opacity var(--transition-fast);
-}
-.ban-btn:hover {
-  opacity: 0.85;
-}
-.ban-btn.do-ban {
-  background: transparent;
-  color: var(--text-secondary);
-}
-.ban-btn.do-unban {
-  background: transparent;
-  color: var(--green);
-}
-.ban-btn.do-del {
-  background: transparent;
-  color: var(--red);
-  border: 1px solid var(--red);
-}
-
-/* 删除确认弹窗内容 */
 .del-warn {
   padding: 8px 10px;
   border-radius: 6px;
@@ -678,7 +606,7 @@ label textarea {
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   font-family: inherit;
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 .del-btn:hover {
   color: var(--text-primary);
@@ -697,106 +625,6 @@ label textarea {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.filters {
-  display: grid;
-  grid-template-columns: minmax(150px, 1fr) 120px 120px 70px;
-  padding: 14px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 9px;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-.filters input {
-  min-width: 0;
-}
-.filters input,
-.filters select,
-.filters button {
-  min-height: 38px;
-  width: 100%;
-}
-.filters button {
-  color: var(--on-amber);
-  background: var(--amber);
-  border-color: var(--amber);
-}
-.user-info {
-  min-width: 0;
-}
-.user-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.user-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.role-tag {
-  flex-shrink: 0;
-  white-space: nowrap;
-  font-weight: 400;
-}
-.identity {
-  margin: 5px 0 3px;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.user-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  line-height: 1.6;
-}
-.is-banned {
-  color: var(--red);
-}
-.row-actions {
-  position: relative;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-}
-.row-actions .ban-btn {
-  width: 52px;
-  min-height: 34px;
-  padding: 6px 0;
-  border: 1px solid var(--border-subtle);
-  background: transparent;
-  border-radius: 6px;
-}
-.row-actions .more-btn {
-  color: var(--text-secondary);
-}
-.protected-label {
-  text-align: center;
-  width: 112px;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
-.more-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 10;
-  padding: 5px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  background: var(--bg-card);
-  box-shadow: 0 6px 20px #0003;
-}
-.more-panel .ban-btn {
-  width: 100px;
-  border: none;
-}
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -811,30 +639,35 @@ textarea:focus-visible {
   .filters input {
     grid-column: 1 / -1;
   }
-  .user-card {
-    gap: 8px;
-    padding: 10px;
-    grid-template-columns: 42px minmax(0, 1fr) 94px;
+  .filters input,
+  .filters select,
+  .filters button {
+    min-height: 44px;
+  }
+  .user-row {
+    grid-template-columns: minmax(0, 1fr) 92px;
+    gap: 4px 8px;
+  }
+  .user-attributes {
+    grid-column: 1;
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: 44px;
+    gap: 4px 8px;
+  }
+  .user-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
   }
   .row-actions {
-    gap: 6px;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    gap: 4px;
   }
-  .row-actions .ban-btn {
+  .ban-btn {
     width: 44px;
-    min-height: 36px;
-  }
-  .protected-label {
-    width: 94px;
-  }
-  .user-title {
-    flex-wrap: wrap;
-    gap: 4px 6px;
-  }
-  .user-name {
-    max-width: 100%;
-  }
-  .more-panel .ban-btn {
-    width: 100px;
+    min-height: 44px;
   }
 }
 </style>

@@ -146,54 +146,57 @@ async function recordFollowEvent(db, { followingId, followerId, following }) {
 // 有效阅读：文章真实公开、非作者本人、非明显机器人；10 秒防重只消除重复上报，不替代周期 UV。
 async function recordView({ postId, actorId = null, visitorId, userAgent = '' }) {
   const visitorKey = hashVisitor(actorId, visitorId)
-  return withTransaction(async (db) => {
-    const [[post]] = await db.execute(
-      "SELECT id, user_id, view_count FROM posts WHERE id=? AND status='published' FOR UPDATE",
-      [postId],
-    )
-    if (!post) {
-      return null
-    }
-    if (actorId === post.user_id || isLikelyBot(userAgent)) {
-      return { counted: false, view_count: post.view_count }
-    }
+  return withTransaction(
+    async (db) => {
+      const [[post]] = await db.execute(
+        "SELECT id, user_id, view_count FROM posts WHERE id=? AND status='published' FOR UPDATE",
+        [postId],
+      )
+      if (!post) {
+        return null
+      }
+      if (actorId === post.user_id || isLikelyBot(userAgent)) {
+        return { counted: false, view_count: post.view_count }
+      }
 
-    const [[session]] = await db.execute(
-      `SELECT last_counted_at,
-              last_counted_at <= DATE_SUB(NOW(), INTERVAL 10 SECOND) AS eligible
-       FROM analytics_view_sessions
-       WHERE post_id=? AND visitor_key=? FOR UPDATE`,
-      [postId, visitorKey],
-    )
-    if (session && !session.eligible) {
-      return { counted: false, view_count: post.view_count }
-    }
-    if (session) {
-      await db.execute(
-        'UPDATE analytics_view_sessions SET last_counted_at=NOW() WHERE post_id=? AND visitor_key=?',
+      const [[session]] = await db.execute(
+        `SELECT last_counted_at,
+                last_counted_at <= DATE_SUB(NOW(), INTERVAL 10 SECOND) AS eligible
+         FROM analytics_view_sessions
+         WHERE post_id=? AND visitor_key=? FOR UPDATE`,
         [postId, visitorKey],
       )
-    } else {
-      await db.execute(
-        'INSERT INTO analytics_view_sessions (post_id, visitor_key, last_counted_at) VALUES (?, ?, NOW())',
-        [postId, visitorKey],
-      )
-    }
+      if (session && !session.eligible) {
+        return { counted: false, view_count: post.view_count }
+      }
+      if (session) {
+        await db.execute(
+          'UPDATE analytics_view_sessions SET last_counted_at=NOW() WHERE post_id=? AND visitor_key=?',
+          [postId, visitorKey],
+        )
+      } else {
+        await db.execute(
+          'INSERT INTO analytics_view_sessions (post_id, visitor_key, last_counted_at) VALUES (?, ?, NOW())',
+          [postId, visitorKey],
+        )
+      }
 
-    await insertEvent(db, {
-      eventType: 'view',
-      postId: post.id,
-      authorId: post.user_id,
-      actorId,
-      visitorKey,
-    })
-    const postUv = await markDailyVisitor(db, 'post', post.id, visitorKey)
-    const creatorUv = await markDailyVisitor(db, 'creator', post.user_id, visitorKey)
-    await incrementDailyView(db, 'post', post.id, postUv)
-    await incrementDailyView(db, 'creator', post.user_id, creatorUv)
-    await db.execute('UPDATE posts SET view_count=view_count+1 WHERE id=?', [post.id])
-    return { counted: true, view_count: post.view_count + 1 }
-  })
+      await insertEvent(db, {
+        eventType: 'view',
+        postId: post.id,
+        authorId: post.user_id,
+        actorId,
+        visitorKey,
+      })
+      const postUv = await markDailyVisitor(db, 'post', post.id, visitorKey)
+      const creatorUv = await markDailyVisitor(db, 'creator', post.user_id, visitorKey)
+      await incrementDailyView(db, 'post', post.id, postUv)
+      await incrementDailyView(db, 'creator', post.user_id, creatorUv)
+      await db.execute('UPDATE posts SET view_count=view_count+1 WHERE id=?', [post.id])
+      return { counted: true, view_count: post.view_count + 1 }
+    },
+    { deadlockRetries: 3 },
+  )
 }
 
 module.exports = {

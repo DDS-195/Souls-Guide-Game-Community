@@ -11,7 +11,7 @@ const morgan = require('morgan')
 const { createLogWriter } = require('./src/utils/logWriter')
 const runMigrations = require('./src/utils/migrate')
 const bootstrap = require('./src/utils/bootstrap')
-const { startCleanupJobs } = require('./src/services/cleanupService')
+const { startCleanupJobs, stopCleanupJobs } = require('./src/services/cleanupService')
 const requestId = require('./src/middlewares/requestId')
 
 // D23 日志体系（10.8）：访问日志按天落盘（开发模式控制台 dev 格式保留，文件走完整格式带 IP）
@@ -138,9 +138,11 @@ async function stop() {
   }
   const running = httpServer
   httpServer = null
-  // 停止接收请求与媒体任务后刷出日志；数据库连接由入口或测试运行器负责关闭。
+  cleanupJobsStarted = false
+  // 停止接收请求、后台清理与媒体任务后刷出日志；数据库连接由入口或测试运行器负责关闭。
   await Promise.all([
     new Promise((resolve, reject) => running.close((err) => (err ? reject(err) : resolve()))),
+    stopCleanupJobs(),
     require('./src/services/videoService').shutdown(),
   ])
   await Promise.all([accessWriter.flush(), errorWriter.flush()])

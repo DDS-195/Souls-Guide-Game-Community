@@ -122,7 +122,8 @@ export const useUserStore = defineStore('user', () => {
   }
 
   function logout() {
-    document.cookie = 'sg_media=; Path=/uploads; Max-Age=0; SameSite=Strict'
+    const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : ''
+    document.cookie = `sg_media=; Path=/uploads; Max-Age=0; SameSite=Strict${secure}`
     invalidateUnread()
     unreadCount.value = 0
     token.value = ''

@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node checks/upload.test.mjs && node checks/writing.test.mjs && node checks/guide.test.mjs && node checks/my-lists.test.mjs && node checks/rich-editor.test.mjs && node checks/audit-frontend.test.mjs && node checks/result-motion.test.mjs && node checks/horizontal-drag.test.mjs && node checks/audit-boundaries.test.mjs && node checks/home-pagination.test.mjs && node checks/video-cover.test.mjs && node checks/maintenance-review.test.mjs",
+    "test": "node checks/upload.test.mjs && node checks/writing.test.mjs && node checks/guide.test.mjs && node checks/my-lists.test.mjs && node checks/rich-editor.test.mjs && node checks/audit-frontend.test.mjs && node checks/result-motion.test.mjs && node checks/horizontal-drag.test.mjs && node checks/audit-boundaries.test.mjs && node checks/home-pagination.test.mjs && node checks/video-cover.test.mjs && node checks/maintenance-review.test.mjs && node checks/frontend-fixes.test.mjs",
     "build": "vue-tsc -b && vite build && node checks/bundle-budget.mjs",
     "preview": "vite preview",
     "lint": "eslint .",

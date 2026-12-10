@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="review-page">
+  <div class="review-page">
     <header class="heading">
       <div>
         <h2>内容审核</h2>
@@ -203,26 +203,19 @@ onBeforeUnmount(() => {
         @retry="load"
       />
       <template v-else>
-        <article
-          v-for="post in list"
-          :key="post.id"
-          class="queue-card"
-        >
-          <div class="queue-info">
-            <h3>{{ post.title }}</h3>
-            <p
-              >{{ post.username }} · {{ post.game_name }} ·
-              {{ post.category
-              }}<span v-if="post.is_revision"> · 修订审核</span></p
-            >
-            <p>提交：{{ displayTime(post.submitted_at) }}</p>
-          </div>
-          <button
-            class="primary"
-            @click="openReview(post.id)"
-            >审阅</button
-          >
-        </article>
+        <ul class="queue">
+          <li v-for="post in list" :key="post.id" class="queue-row">
+            <div class="queue-info">
+              <h3>{{ post.title }}</h3>
+              <p>{{ post.username }} · {{ post.game_name }} · {{ post.category }}</p>
+            </div>
+            <div class="queue-meta">
+              <span>{{ post.is_revision ? '修订审核' : '新稿审核' }}</span>
+              <span>提交于 {{ displayTime(post.submitted_at) }}</span>
+            </div>
+            <button class="review-button" :aria-label="'审阅：' + post.title" @click="openReview(post.id)">审阅</button>
+          </li>
+        </ul>
         <AppPagination
           :page="page"
           :page-count="pageCount"
@@ -295,7 +288,7 @@ onBeforeUnmount(() => {
         >
         <div
           v-if="stale"
-          class="actions"
+          class="actions decision-bar"
         >
           <button
             :disabled="busy"
@@ -305,7 +298,7 @@ onBeforeUnmount(() => {
         </div>
         <footer
           v-else-if="detail.status === 'pending'"
-          class="actions"
+          class="actions decision-bar"
         >
           <button
             class="danger"
@@ -362,7 +355,7 @@ onBeforeUnmount(() => {
         </div>
       </template></AppModal
     >
-  </main>
+  </div>
 </template>
 
 <style scoped>
@@ -372,14 +365,11 @@ onBeforeUnmount(() => {
   padding: 24px 16px 40px;
   color: var(--text-primary);
 }
-.heading,
-.queue-card {
+.heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-.heading {
   margin-bottom: 20px;
 }
 h2,
@@ -388,8 +378,7 @@ p {
   margin: 0;
 }
 h2 {
-  font-size: 1.2rem;
-  color: var(--amber);
+  font-size: 1.375rem;
 }
 h3 {
   font-size: 0.95rem;
@@ -408,16 +397,37 @@ p {
   font-size: 0.78rem;
   margin-top: 5px;
 }
-.queue-card,
+.queue {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border-subtle);
+}
+.queue-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 172px auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
 .detail-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 18px;
-  margin-bottom: 12px;
+  padding-block: 0 12px;
 }
 .queue-info {
   min-width: 0;
+}
+.queue-meta {
+  display: grid;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  gap: 4px;
+}
+.queue-meta span + span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 button {
   font: inherit;
@@ -433,6 +443,15 @@ button {
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.review-button {
+  min-height: 44px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.review-button:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 button:focus-visible,
 summary:focus-visible {
@@ -470,9 +489,16 @@ summary:focus-visible {
   gap: 10px;
   margin-top: 20px;
 }
-.detail-card > .actions {
+.decision-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--bg-main);
   border-top: 1px solid var(--border-subtle);
-  padding-top: 16px;
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+}
+.decision-bar button {
+  min-height: 40px;
 }
 .notice {
   margin-top: 16px;
@@ -512,11 +538,22 @@ label {
   font-size: 0.82rem;
 }
 @media (max-width: 600px) {
-  .detail-card {
-    padding: 14px 12px;
+  .queue-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
   }
-  .queue-card {
-    align-items: flex-start;
+  .queue-meta {
+    grid-column: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .review-button {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .decision-bar button {
+    min-height: 44px;
   }
 }
 </style>

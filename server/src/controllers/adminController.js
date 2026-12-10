@@ -131,10 +131,18 @@ async function decideApplication(req, res, decision) {
   }
   response.success(res, null, decision === 'approved' ? '申请已通过' : '已驳回')
 }
+const REPORT_FILTER_STATUSES = ['pending', 'resolved', 'dismissed']
 async function getReports(req, res) {
   const { status } = req.query
+  if (
+    status !== undefined &&
+    status !== '' &&
+    (typeof status !== 'string' || !REPORT_FILTER_STATUSES.includes(status))
+  ) {
+    return response.error(res, '举报状态筛选无效')
+  }
   const { page, pageSize } = parsePagination(req.query)
-  const result = await adminService.getReports(page, pageSize, status)
+  const result = await adminService.getReports(page, pageSize, status || undefined)
   response.paginated(res, result)
 }
 const REPORT_STATUSES = ['resolved', 'dismissed'] // 只能从待处理作出最终处理。

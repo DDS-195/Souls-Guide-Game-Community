@@ -166,7 +166,7 @@ async function send() {
 </script>
 
 <template>
-  <main class="broadcast-page">
+  <div class="broadcast-page">
     <header>
       <h2>系统通知</h2>
       <p>向用户的通知中心发送消息，不会触发全站公告弹窗。</p>
@@ -342,7 +342,7 @@ async function send() {
         >
       </template></AppModal
     >
-  </main>
+  </div>
 </template>
 
 <style scoped>

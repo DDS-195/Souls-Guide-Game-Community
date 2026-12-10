@@ -241,31 +241,25 @@ watch(
       aria-valuemax="100"
       ><span :style="{ transform: `scaleX(${readingProgress})` }"
     /></div>
-    <section
-      v-if="hasOverview"
-      class="guide-overview"
-      aria-label="攻略概况"
-    >
-      <span class="overview-label">攻略概况</span>
-      <p
-        v-if="guide?.summary"
-        class="guide-summary"
-        >{{ guide.summary }}</p
-      >
-      <dl
-        ><template v-if="guide?.game_version"
-          ><dt>适用版本</dt><dd>{{ guide.game_version }}</dd></template
-        ><template v-if="guide?.prerequisites"
-          ><dt>前置条件</dt><dd>{{ guide.prerequisites }}</dd></template
-        ></dl
-      >
-      <p
-        v-if="guide?.spoiler !== 'none'"
-        class="spoiler-note"
-        >{{
-          guide?.spoiler === 'major' ? '包含重要剧情剧透，请酌情阅读' : '包含轻微剧透，请酌情阅读'
-        }}</p
-      >
+    <section v-if="hasOverview" class="guide-overview" aria-label="攻略速查">
+      <h2 class="overview-title">攻略速查</h2>
+      <p v-if="guide?.summary" class="guide-summary">{{ guide.summary }}</p>
+      <dl v-if="guide?.game_version || guide?.prerequisites || guide?.spoiler !== 'none'">
+        <template v-if="guide?.game_version">
+          <dt>适用版本</dt>
+          <dd>{{ guide.game_version }}</dd>
+        </template>
+        <template v-if="guide?.prerequisites">
+          <dt>前置条件</dt>
+          <dd>{{ guide.prerequisites }}</dd>
+        </template>
+        <template v-if="guide?.spoiler && guide.spoiler !== 'none'">
+          <dt>剧透提示</dt>
+          <dd class="spoiler-note">
+            {{ guide.spoiler === 'major' ? '包含重要剧情剧透，请酌情阅读' : '包含轻微剧透，请酌情阅读' }}
+          </dd>
+        </template>
+      </dl>
     </section>
     <section
       v-if="parsedBody.sections.length > 1"
@@ -318,15 +312,10 @@ watch(
       </ExpandPanel>
     </section>
     <!-- 视频：标题之后第一个 -->
-    <div
-      v-if="video"
-      class="media-block"
-    >
-      <p
-        v-if="videoFailed"
-        role="status"
-        >视频加载失败，请检查网络后重试。<button @click="videoFailed = false">重试</button></p
-      >
+    <div v-if="video" class="media-block">
+      <p v-if="videoFailed" role="status">
+        视频加载失败，请检查网络后重试。<button @click="videoFailed = false">重试</button>
+      </p>
       <video
         v-else
         :key="video.url"
@@ -339,35 +328,24 @@ watch(
         @loadedmetadata="videoReady"
         @error="videoFailed = true"
       >
-        <source
-          :src="video.url"
-          type="video/mp4"
-          @error="videoFailed = true"
-        />
+        <source :src="video.url" type="video/mp4" @error="videoFailed = true" />
       </video>
-      <nav
-        v-if="chapters.length"
-        class="video-chapters"
-        aria-label="视频时间点"
-        ><button
+      <nav v-if="chapters.length" class="video-chapters" aria-label="视频时间点">
+        <button
           v-for="chapter in chapters"
           :key="chapter.seconds"
           type="button"
           :disabled="videoFailed || (videoDuration > 0 && chapter.seconds >= videoDuration)"
           @click="seek(chapter.seconds)"
-          ><time>{{ formatTime(chapter.seconds) }}</time
-          >{{ chapter.title
-          }}<span v-if="videoDuration > 0 && chapter.seconds >= videoDuration"
-            >（超出时长）</span
-          ></button
-        ></nav
-      >
-      <p
-        v-if="seekMessage"
-        class="seek-status"
-        role="status"
-        >{{ seekMessage }}</p
-      >
+        >
+          <time :datetime="`PT${chapter.seconds}S`">{{ formatTime(chapter.seconds) }}</time>
+          <span>
+            {{ chapter.title }}
+            <span v-if="videoDuration > 0 && chapter.seconds >= videoDuration">（超出时长）</span>
+          </span>
+        </button>
+      </nav>
+      <p v-if="seekMessage" class="seek-status" role="status">{{ seekMessage }}</p>
     </div>
 
     <!-- 正文：消毒后 HTML -->
@@ -380,32 +358,33 @@ watch(
 </template>
 
 <style scoped>
-.guide-overview,
-.article-toc {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 16px;
-  margin-bottom: 20px;
-  background: var(--bg-card);
+.guide-overview {
+  border-top: 1px solid var(--border-subtle);
+  padding: 12px 0 16px;
 }
-.overview-label {
-  font-size: 0.75rem;
+.overview-title {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--amber);
+  color: var(--text-primary);
 }
 .guide-summary {
-  font-size: 0.92rem;
-  line-height: 1.8;
+  font-size: 0.9375rem;
+  line-height: 1.7;
   white-space: pre-wrap;
-  margin: 8px 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .guide-overview dl {
-  margin: 10px 0 0;
+  margin: 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px 16px;
-  font-size: 0.8rem;
+  gap: 4px 12px;
+  font-size: 0.8125rem;
   line-height: 1.7;
+}
+.guide-summary + dl {
+  margin-top: 8px;
 }
 .guide-overview dt {
   color: var(--text-muted);
@@ -417,15 +396,17 @@ watch(
 }
 .spoiler-note {
   color: var(--amber);
-  font-size: 0.8rem;
-  margin: 12px 0 0;
+}
+.article-toc {
+  border-block: 1px solid var(--border-subtle);
+  margin-bottom: 20px;
 }
 .article-toc nav {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  margin-top: 10px;
+  margin-bottom: 8px;
 }
 .article-toc button {
   position: relative;
@@ -434,13 +415,16 @@ watch(
   background: none;
   border: 0;
   text-align: left;
-  padding: 8px;
+  padding: 8px 12px;
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;
 }
 .article-toc button.nested {
-  padding-left: 22px;
+  padding-left: 24px;
+}
+.article-toc button:focus-visible {
+  outline-offset: -2px;
 }
 .article-toc .toc-heading {
   display: flex;
@@ -448,8 +432,10 @@ watch(
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding: 0;
-  font-size: 0.86rem;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--text-primary);
+  font-size: 0.875rem;
 }
 .toc-heading small {
   color: var(--text-muted);
@@ -464,8 +450,8 @@ watch(
   transform: rotate(180deg);
 }
 .toc-indicator {
-  background: var(--amber-glow);
-  border-radius: 6px;
+  background: transparent;
+  border-radius: 0;
   border-left: 2px solid var(--amber);
 }
 .article-toc button[aria-current='location'] {
@@ -501,24 +487,32 @@ watch(
   scroll-margin-top: 90px;
 }
 .video-chapters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0 16px;
+  margin-top: 8px;
 }
 .video-chapters button {
-  padding: 7px 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  background: var(--bg-card);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
+}
+.video-chapters button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 .video-chapters time {
   color: var(--amber);
-  margin-right: 8px;
   font-variant-numeric: tabular-nums;
 }
 .video-chapters button:disabled {
@@ -545,8 +539,8 @@ watch(
 }
 /* v-html 注入的节点不受 scoped 属性约束，用 :deep 排版（风格对齐原 body-text） */
 .body-html {
-  line-height: 1.9;
-  font-size: 0.92rem;
+  line-height: 1.8;
+  font-size: 1rem;
   word-break: break-word;
 }
 .body-html :deep(p) {
@@ -584,13 +578,13 @@ watch(
 }
 .body-html :deep(a) {
   color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 .body-html :deep(blockquote) {
   margin: 0 0 1em;
-  padding: 0.5em 1em;
-  border-left: 3px solid var(--amber);
-  background: var(--bg-card);
-  border-radius: var(--radius-sm);
+  padding: 0 0 0 1em;
+  border-left: 2px solid var(--border-hover);
   color: var(--text-secondary);
 }
 .body-html :deep(code) {
@@ -634,7 +628,7 @@ watch(
   border-top: 1px solid var(--border-subtle);
   margin: 1.2em 0;
 }
-.img-fallback {
+.body-html :deep(.img-fallback) {
   display: block;
   margin: 16px 0;
   padding: 40px 0;

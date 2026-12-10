@@ -6,6 +6,7 @@ import AppEmpty from '../../components/AppEmpty.vue'
 import { usePagination } from '../../composables/usePagination'
 import { errorMessage } from '../../utils/errors'
 import { copyText } from '../../utils/clipboard'
+import { acquireScrollLock } from '../../utils/scrollLock'
 import type { OperationLog, User } from '../../types/api'
 
 const ACTIONS = [
@@ -186,22 +187,35 @@ async function searchActors() {
 const selected = ref<OperationLog | null>(null)
 const panel = ref<HTMLDialogElement | null>(null)
 const copyNotice = ref('')
-let oldOverflow = ''
+let releaseScroll: (() => void) | undefined
 let returnFocus: HTMLElement | null = null
 async function openDetail(r: OperationLog) {
+  if (selected.value) {
+    return
+  }
   returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   selected.value = r
   copyNotice.value = ''
   await nextTick()
-  oldOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-  panel.value?.showModal()
+  if (!selected.value) {
+    return
+  }
+  releaseScroll ??= acquireScrollLock()
+  if (panel.value && !panel.value.open) {
+    panel.value.showModal()
+  }
 }
 function closeDetail() {
-  panel.value?.close()
+  if (panel.value?.open) {
+    panel.value.close()
+  }
   selected.value = null
-  document.body.style.overflow = oldOverflow
-  returnFocus?.focus({ preventScroll: true })
+  releaseScroll?.()
+  releaseScroll = undefined
+  if (returnFocus?.isConnected) {
+    returnFocus.focus({ preventScroll: true })
+  }
+  returnFocus = null
 }
 async function copyRequest(value: string) {
   try {
@@ -246,15 +260,17 @@ onMounted(() => {
 onBeforeUnmount(() => {
   sequence++
   actorSequence++
-  if (selected.value) {
-    panel.value?.close()
-    document.body.style.overflow = oldOverflow
+  if (panel.value?.open) {
+    panel.value.close()
   }
+  selected.value = null
+  releaseScroll?.()
+  releaseScroll = undefined
 })
 </script>
 
 <template>
-  <main class="logs-page">
+  <div class="logs-page">
     <header class="page-head"
       ><div><h2>操作日志</h2><p>仅记录成功的管理操作 · 北京时间</p></div
       ><button
@@ -545,7 +561,7 @@ onBeforeUnmount(() => {
         </div>
       </dialog></Teleport
     >
-  </main>
+  </div>
 </template>
 
 <style scoped>

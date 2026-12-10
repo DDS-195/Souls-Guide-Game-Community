@@ -14,16 +14,18 @@ async function uploadImage(req, res) {
   if (!req.file) {
     return response.error(res, '请选择图片')
   }
-  await validateImageFile(req.file)
+  const imageType = await validateImageFile(req.file)
   // 磁盘路径 → URL：相对 server 根（不依赖 destination 是相对还是绝对路径）
   const url = '/' + path.relative(SERVER_ROOT, req.file.path).split(path.sep).join('/')
   try {
     const asset = await assetService.registerUpload(req.user.id, { url, type: 'image' })
-    // Prebuild fixed variants for new images; original upload remains usable on failure.
-    const variants = require('../middlewares/responsiveImage')
-    await Promise.all(variants.widths.map((w) => variants.variant(req.file.path, w))).catch(
-      () => {},
-    )
+    // 静态图片异步预热固定规格变体，不阻塞上传响应；GIF 不走 responsiveImage 变体，跳过预热。
+    if (imageType !== 'gif') {
+      const variants = require('../middlewares/responsiveImage')
+      void Promise.all(variants.widths.map((w) => variants.variant(req.file.path, w))).catch(
+        () => {},
+      )
+    }
     response.success(res, { url, asset_id: asset.id }, '上传成功')
   } catch (err) {
     await mediaService.unlinkUploads(url)

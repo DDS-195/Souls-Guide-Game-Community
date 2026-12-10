@@ -34,6 +34,15 @@ async function findById(id) {
   const [[row]] = await pool.execute('SELECT id,name,status FROM games WHERE id=?', [id])
   return row || null
 }
+async function attachCover(db, url) {
+  if (!assetService.isLocalUploadUrl(url)) {
+    return
+  }
+  await db.execute(
+    "UPDATE upload_assets SET status='attached', expires_at=NULL WHERE url=? AND status<>'deleted'",
+    [url],
+  )
+}
 async function create({ name, description, cover, sort_order }) {
   return transaction(async (db) => {
     const [rows] = await db.execute('SELECT id,sort_order FROM games ORDER BY id FOR UPDATE')
@@ -43,6 +52,7 @@ async function create({ name, description, cover, sort_order }) {
       'INSERT INTO games (name,description,cover,sort_order) VALUES (?,?,?,?)',
       [name, description || '', cover || null, order],
     )
+    await attachCover(db, cover)
     await require('../utils/auditContext').record(db, { id: result.insertId, name })
     return result.insertId
   })
@@ -73,6 +83,7 @@ async function update(id, fields) {
     }
     await db.execute(`UPDATE games SET ${sets.join(',')} WHERE id=?`, [...values, id])
     if (fields.cover !== undefined && fields.cover !== current.cover) {
+      await attachCover(db, fields.cover)
       await queueCover(db, current.cover)
     }
     await require('../utils/auditContext').record(db, {

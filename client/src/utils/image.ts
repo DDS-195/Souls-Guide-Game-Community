@@ -55,6 +55,10 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob 
  * 失败（解码失败/不支持 webp 编码）时原样返回，由后端 5MB 兜底
  */
 export async function compressImage(file: File, opts: CompressOptions = {}): Promise<File> {
+  // 保留 GIF 动图原始帧，避免经由 Canvas 压成单帧静态图。
+  if (file.type === 'image/gif' || /\.gif$/i.test(file.name)) {
+    return file
+  }
   const { maxWidth = 1920, quality = 0.8, maxBytes = DEFAULT_MAX_BYTES } = opts
   try {
     const img = await loadImage(file)
@@ -80,9 +84,9 @@ export async function compressImage(file: File, opts: CompressOptions = {}): Pro
       }
     }
 
-    if (!blob) {
+    if (!blob || blob.type !== 'image/webp') {
       return file
-    } // 浏览器不支持 webp 编码 → 原样上传（后端 5MB 兜底）
+    } // 浏览器不支持 webp 编码时会回退为 image/png；必须原样上传避免后缀与魔数不匹配
     const name = file.name.replace(/\.[^.]+$/, '') + '.webp'
     return new File([blob], name, { type: 'image/webp' })
   } catch {

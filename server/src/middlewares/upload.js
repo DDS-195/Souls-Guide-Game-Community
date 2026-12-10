@@ -19,20 +19,17 @@ const imageStorage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const unique = crypto.randomBytes(8).toString('hex')
-    cb(null, `${Date.now()}-${unique}${path.extname(file.originalname)}`)
+    const ext = path.extname(file.originalname).toLowerCase()
+    cb(null, `${Date.now()}-${unique}${ext}`)
   },
 })
 
 const imageFilter = (req, file, cb) => {
   const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+  const ext = path.extname(file.originalname).toLowerCase()
   // 2026-08-07 用户批准放宽（契约 4.1）：浏览器对云盘管理目录内合法文件常报空类型（octet-stream），
-  // mimetype 缺失但扩展名在白名单 → 放行；安全边界 = 扩展名白名单不变（同视频模块 videoUpload.js）
-  if (allowed.includes(file.mimetype)) {
-    cb(null, true)
-  } else if (
-    file.mimetype === 'application/octet-stream' &&
-    ALLOWED_IMAGE_EXT.includes(path.extname(file.originalname).toLowerCase())
-  ) {
+  // mimetype 缺失但扩展名在白名单 → 放行；同时对合法 mimetype 也要求扩展名在白名单内，防止非法后缀落盘。
+  if ((allowed.includes(file.mimetype) || file.mimetype === 'application/octet-stream') && ALLOWED_IMAGE_EXT.includes(ext)) {
     cb(null, true)
   } else {
     cb(new Error('只允许上传 jpg/png/gif/webp 格式')) // 前缀「只允许上传」与 errorHandler 400 分类规则对齐（同视频模块 videoUpload.js）

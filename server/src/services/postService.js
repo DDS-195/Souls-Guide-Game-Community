@@ -2,6 +2,7 @@ const pool = require('../config/db')
 const withTransaction = require('../utils/withTransaction')
 const assetService = require('./assetService')
 const { decodeGuideInfo, invalid } = require('../utils/guideInfo')
+const { sanitizePostContent } = require('../utils/sanitizeContent')
 const conflict = (message) => {
   throw Object.assign(new Error(message), { statusCode: 409, code: 409 })
 }
@@ -11,7 +12,7 @@ const conflict = (message) => {
 // 无 <img> 时回退兼容旧 Markdown ![alt](url)（历史数据已迁移为 HTML，双正则仅作防御）
 function extractImages(content) {
   const urls = []
-  const htmlRe = /<img\b[^>]*\bsrc=["']([^"']+)["']/g
+  const htmlRe = /<img\b[^>]*\bsrc=["']([^"']+)["']/gi
   let m
   while ((m = htmlRe.exec(content || ''))) {
     urls.push(m[1])
@@ -285,6 +286,10 @@ async function createComplete({
   request_id,
   guide_info = null,
 }) {
+  content = sanitizePostContent(content)
+  if (!content.trim()) {
+    invalid('内容不能为空')
+  }
   const hashBody = {
     title,
     content,
@@ -364,6 +369,13 @@ async function createComplete({
 }
 
 async function updateComplete(id, changes, { tags, video, ownerId, version }) {
+  if (changes.content !== undefined) {
+    const sanitized = sanitizePostContent(changes.content)
+    if (!sanitized.trim()) {
+      invalid('内容不能为空')
+    }
+    changes = { ...changes, content: sanitized }
+  }
   return withTransaction(
     async (db) => {
       const [[current]] = await db.execute('SELECT * FROM posts WHERE id=? FOR UPDATE', [id])
@@ -383,7 +395,6 @@ async function updateComplete(id, changes, { tags, video, ownerId, version }) {
           ownerId,
         })
       }
-      const nextStatus = current.status === 'published' ? 'pending' : null
       const [[existingVideo]] = await db.execute(
         "SELECT url FROM media WHERE post_id=? AND type='video' ORDER BY sort_order LIMIT 1",
         [id],
@@ -418,11 +429,7 @@ async function updateComplete(id, changes, { tags, video, ownerId, version }) {
           params.push(field === 'cover' ? changes[field] || null : changes[field])
         }
       }
-      if (nextStatus) {
-        sets.push('status=?', 'reject_reason=NULL')
-        params.push(nextStatus)
-      }
-      if (nextStatus || current.status === 'pending') {
+      if (current.status === 'pending') {
         sets.push('submitted_at=NOW()')
       }
       if (sets.length) {
@@ -434,7 +441,7 @@ async function updateComplete(id, changes, { tags, video, ownerId, version }) {
       }
       await saveMediaOn(db, id, { video: final.video, content: final.content })
       await assetService.replacePostAssets(id, ownerId, usages, db)
-      return { status: nextStatus || current.status, content_version: current.content_version + 1 }
+      return { status: current.status, content_version: current.content_version + 1 }
     },
     { deadlockRetries: 3 },
   )
@@ -630,8 +637,9 @@ async function findByUser(userId, { page = 1, pageSize = 10, summary = false }) 
 
 async function getManageDetail(id) {
   return withTransaction(async (db) => {
+    // InnoDB REPEATABLE READ 事务内普通读提供一致性 MVCC 快照，无需 FOR UPDATE 阻塞并发互动。
     const [[post]] = await db.execute(
-      'SELECT p.*,g.name AS game_name FROM posts p JOIN games g ON g.id=p.game_id WHERE p.id=? FOR UPDATE',
+      'SELECT p.*,g.name AS game_name FROM posts p JOIN games g ON g.id=p.game_id WHERE p.id=?',
       [id],
     )
     if (!post) {

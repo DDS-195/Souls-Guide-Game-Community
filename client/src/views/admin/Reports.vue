@@ -2,7 +2,7 @@
 // 举报管理页（/admin/reports，auth+admin）
 // 数据源：GET /admin/reports?page&pageSize&status；处理：PUT /admin/reports/:id/resolve
 // 状态流：pending（待处理）→ resolved（举报属实）/ dismissed（举报不属实）
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { adminApi } from '../../api'
 import { toast } from '../../utils/toast'
 import AppPagination from '../../components/AppPagination.vue'
@@ -24,6 +24,11 @@ const { next, isLatest } = useLatestRequest()
 const handleTarget = ref<Report | null>(null)
 const handleStatus = ref<'resolved' | 'dismissed'>('resolved')
 const handleNote = ref('')
+const handling = ref(false)
+let alive = true
+onBeforeUnmount(() => {
+  alive = false
+})
 
 const TABS = [
   { key: 'pending', label: '待处理' },
@@ -115,20 +120,38 @@ function openHandle(r: Report) {
   handleNote.value = ''
 }
 
+function closeHandle() {
+  if (!handling.value) {
+    handleTarget.value = null
+  }
+}
+
 async function confirmHandle() {
-  if (!handleTarget.value) {
+  if (!handleTarget.value || handling.value) {
     return
   }
+  const targetId = handleTarget.value.id
+  const nextStatus = handleStatus.value
+  handling.value = true
   try {
-    await adminApi.resolveReport(handleTarget.value.id, {
-      status: handleStatus.value,
+    await adminApi.resolveReport(targetId, {
+      status: nextStatus,
       handler_note: handleNote.value.trim(),
     })
-    toast(handleStatus.value === 'resolved' ? '已标记处理' : '已驳回举报', 'success')
+    if (!alive) {
+      return
+    }
+    toast(nextStatus === 'resolved' ? '已标记处理' : '已驳回举报', 'success')
     handleTarget.value = null
     load() // 刷新当前 tab（全部 tab 下状态标签同步更新）
   } catch (error: unknown) {
-    toast(errorMessage(error, '操作失败，请重试'), 'error')
+    if (alive) {
+      toast(errorMessage(error, '操作失败，请重试'), 'error')
+    }
+  } finally {
+    if (alive) {
+      handling.value = false
+    }
   }
 }
 </script>
@@ -245,7 +268,7 @@ async function confirmHandle() {
     <AppModal
       :open="Boolean(handleTarget)"
       title="处理举报"
-      @close="handleTarget = null"
+      @close="closeHandle"
       ><template v-if="handleTarget">
         <div
           style="
@@ -302,14 +325,18 @@ async function confirmHandle() {
         ></textarea>
         <div style="display: flex; gap: 8px; margin-top: 12px">
           <button
+            type="button"
             class="modal-btn"
-            @click="handleTarget = null"
+            :disabled="handling"
+            @click="closeHandle"
             >取消</button
           >
           <button
+            type="button"
             class="modal-btn primary"
+            :disabled="handling"
             @click="confirmHandle"
-            >确认处理</button
+            >{{ handling ? '提交中…' : '确认处理' }}</button
           >
         </div>
       </template></AppModal

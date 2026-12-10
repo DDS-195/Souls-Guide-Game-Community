@@ -6,37 +6,51 @@ const { safePath, redact } = require('../utils/logRedaction')
 const errorWriter = createLogWriter(path.join(__dirname, '..', '..', 'logs', 'error'), 'error')
 
 function errorHandler(err, req, res, next) {
-  console.error('Server Error:', redact(err.message))
-
-  if (err.message.includes('只允许上传')) {
-    return res.status(400).json({ code: 400, message: err.message, data: null })
+  if (res.headersSent) {
+    return next(err)
   }
-  if (err.code === 'LIMIT_FILE_SIZE') {
+  if (
+    err &&
+    (err.code === 'ECONNABORTED' ||
+      err.code === 'ECONNRESET' ||
+      err.code === 'EPIPE' ||
+      err.type === 'request.aborted')
+  ) {
+    return
+  }
+
+  const message = typeof err?.message === 'string' ? err.message : ''
+  console.error('Server Error:', redact(message || String(err)))
+
+  if (message.includes('只允许上传')) {
+    return res.status(400).json({ code: 400, message, data: null })
+  }
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({ code: 400, message: '文件大小不能超过 5MB', data: null })
   }
   // 2026-08-13 修复（P1-4）：body 超限 / JSON 语法错误 / multer 其他限制类错误按 400 返回，不再兜成 500
-  if (err.type === 'entity.too.large') {
+  if (err && err.type === 'entity.too.large') {
     return res.status(413).json({ code: 413, message: '请求体过大', data: null })
   }
-  if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400)) {
+  if (err && (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400))) {
     return res.status(400).json({ code: 400, message: '请求体 JSON 格式错误', data: null })
   }
-  if (typeof err.code === 'string' && err.code.startsWith('LIMIT_')) {
-    return res.status(400).json({ code: 400, message: err.message || '上传内容不合法', data: null })
+  if (err && typeof err.code === 'string' && err.code.startsWith('LIMIT_')) {
+    return res.status(400).json({ code: 400, message: message || '上传内容不合法', data: null })
   }
 
-  if (err.statusCode && err.statusCode < 500) {
+  if (err && err.statusCode && err.statusCode < 500) {
     return res
       .status(err.statusCode)
-      .json({ code: err.code || err.statusCode, message: err.message, data: null })
+      .json({ code: err.code || err.statusCode, message, data: null })
   }
 
   // 5xx：写错误日志（含堆栈 + 请求上下文），再响应。
-  const line = `[${new Date().toISOString()}] [${req.id || '-'}] ${req.method} ${safePath(req.originalUrl)}\n${redact(err.stack || err.message)}\n`
+  const line = `[${new Date().toISOString()}] [${req.id || '-'}] ${req.method} ${safePath(req.originalUrl)}\n${redact(err?.stack || message || String(err))}\n`
   errorWriter.write(line)
 
   // 容量保护和停机中的任务允许稍后重试；不把内部路径或原始错误返回给客户端。
-  if (err.statusCode === 503) {
+  if (err && err.statusCode === 503) {
     return res.status(503).set('Retry-After', '10').json({
       code: 503,
       message: '服务暂时不可用，请稍后重试',
@@ -46,7 +60,7 @@ function errorHandler(err, req, res, next) {
 
   res.status(500).json({
     code: 500,
-    message: process.env.NODE_ENV === 'production' ? '服务器内部错误' : err.message,
+    message: process.env.NODE_ENV === 'production' ? '服务器内部错误' : message || '服务器内部错误',
     data: null,
   })
 }

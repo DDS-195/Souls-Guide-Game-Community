@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
 import { fixtureScript } from './helpers/source.mjs'
-import { ref, computed, watch, reactive, nextTick } from 'vue'
+import { ref, shallowRef, computed, watch, reactive, nextTick } from 'vue'
 const source = fixtureScript(
   readFileSync(new URL('../src/views/MyLists.vue', import.meta.url), 'utf8'),
 )
@@ -21,6 +21,7 @@ const request = (kind, params, signal) =>
   })
 const context = {
   ref,
+  shallowRef,
   computed,
   watch,
   onMounted() {},

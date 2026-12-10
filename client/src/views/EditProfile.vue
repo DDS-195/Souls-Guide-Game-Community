@@ -4,11 +4,16 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { userApi, mediaApi } from '../api'
 import { errorMessage } from '../utils/errors'
+import { compressImage } from '../utils/image'
+import UserAvatar from '../components/UserAvatar.vue'
 
 const userStore = useUserStore()
 const router = useRouter()
 const saving = ref(false)
+const avatarUploading = ref(false)
 const msg = ref('')
+const msgError = ref(false)
+const maxBirthday = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
 
 const form = ref({ nickname: '', bio: '', gender: '', birthday: '' })
 const passwordForm = ref({ current_password: '', new_password: '', confirm_password: '' })
@@ -44,17 +49,37 @@ async function uploadAvatar(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = '' // 清空选择：允许重复选择同一文件（不清空则同文件二次选择不触发 change）
-  if (!file) {
+  if (!file || avatarUploading.value || !alive) {
     return
   }
+  const session = userStore.token
+  const accountId = userStore.userInfo?.id
+  avatarUploading.value = true
+  msg.value = ''
+  msgError.value = false
   try {
-    const res = await mediaApi.uploadAvatar(file)
+    const compressed = await compressImage(file, { maxWidth: 400, quality: 0.85 })
+    if (!alive || userStore.token !== session || userStore.userInfo?.id !== accountId) {
+      return
+    }
+    const res = await mediaApi.uploadAvatar(compressed)
+    if (!alive || userStore.token !== session || userStore.userInfo?.id !== accountId) {
+      return
+    }
     if (userStore.userInfo) {
       userStore.userInfo.avatar = res.data.url
     }
+    msgError.value = false
     msg.value = '头像已更新'
   } catch (error: unknown) {
-    msg.value = errorMessage(error, '头像上传失败（≤5MB）')
+    if (alive && userStore.token === session) {
+      msgError.value = true
+      msg.value = errorMessage(error, '头像上传失败（≤5MB）')
+    }
+  } finally {
+    if (alive) {
+      avatarUploading.value = false
+    }
   }
 }
 
@@ -67,6 +92,7 @@ async function save() {
   const submitted = { ...form.value }
   saving.value = true
   msg.value = ''
+  msgError.value = false
   try {
     await userApi.updateProfile(submitted)
     if (!alive || userStore.token !== session || userStore.userInfo?.id !== accountId) {
@@ -75,12 +101,14 @@ async function save() {
     if (userStore.userInfo) {
       Object.assign(userStore.userInfo, submitted)
     }
+    msgError.value = false
     msg.value =
       JSON.stringify(form.value) === JSON.stringify(submitted)
         ? '保存成功'
         : '已保存提交时的资料，当前新修改尚未保存'
   } catch (error: unknown) {
     if (alive && userStore.token === session) {
+      msgError.value = true
       msg.value = errorMessage(error, '保存失败')
     }
   } finally {
@@ -118,30 +146,16 @@ async function changePassword() {
   <div style="max-width: 500px; margin: 0 auto; padding: 24px 16px; color: var(--text-primary)">
     <!-- 头像 + 信息 -->
     <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px">
-      <label style="cursor: pointer; flex-shrink: 0">
-        <div
-          :style="{
-            width: '72px',
-            height: '72px',
-            borderRadius: '50%',
-            background: userStore.userInfo?.avatar
-              ? `url(${userStore.userInfo.avatar}) center/cover`
-              : 'linear-gradient(135deg,var(--amber-dim),var(--amber))',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.8rem',
-            fontWeight: '700',
-            color: 'var(--bg-deep)',
-          }"
-        >
-          <span v-if="!userStore.userInfo?.avatar">{{
-            userStore.userInfo?.username?.charAt(0) || 'U'
-          }}</span>
-        </div>
+      <label style="cursor: pointer; flex-shrink: 0" :aria-busy="avatarUploading">
+        <UserAvatar
+          :src="userStore.userInfo?.avatar"
+          :name="userStore.userInfo?.nickname || userStore.userInfo?.username || 'U'"
+          :size="72"
+        />
         <input
           type="file"
           accept="image/*"
+          :disabled="avatarUploading"
           hidden
           @change="uploadAvatar"
         />
@@ -158,7 +172,7 @@ async function changePassword() {
           v-model="form.bio"
           class="inp"
           placeholder="个性签名"
-          maxlength="100"
+          maxlength="200"
         />
       </div>
     </div>
@@ -183,6 +197,7 @@ async function changePassword() {
             v-model="form.birthday"
             class="inp"
             type="date"
+            :max="maxBirthday"
           />
         </div>
       </div>
@@ -190,12 +205,19 @@ async function changePassword() {
 
     <p
       v-if="msg"
-      style="text-align: center; margin-top: 12px; color: var(--green); font-size: 0.85rem"
+      :role="msgError ? 'alert' : 'status'"
+      :style="{
+        textAlign: 'center',
+        marginTop: '12px',
+        color: msgError ? 'var(--red)' : 'var(--green)',
+        fontSize: '0.85rem',
+      }"
       >{{ msg }}</p
     >
 
     <button
-      :disabled="saving"
+      type="button"
+      :disabled="saving || avatarUploading"
       style="
         width: 100%;
         margin-top: 20px;
@@ -247,6 +269,7 @@ async function changePassword() {
         >{{ passwordMsg }}</p
       >
       <button
+        type="button"
         class="password-button"
         :disabled="changingPassword"
         @click="changePassword"

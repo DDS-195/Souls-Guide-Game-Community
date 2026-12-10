@@ -159,7 +159,7 @@ const login = run(
     },
     errorMessage: (_error, fallback) => fallback,
   },
-  'handleLogin,form,errMsg,pendingSession',
+  'handleLogin,switchAccount,form,errMsg,pendingSession',
 )
 // This fixture started with an incomplete restored session: the button only retries its profile.
 const failedLogin = login.handleLogin()
@@ -177,6 +177,11 @@ auth.calls[4].resolve({ data: identity() })
 await retry
 assert.equal(loginCount, 0)
 assert.equal(navigations[0], '/me/favorites')
+auth.store.setToken('stuck-session')
+login.pendingSession.value = 'stuck-session'
+login.switchAccount()
+assert.equal(auth.store.token, '')
+assert.equal(login.pendingSession.value, '')
 loginUnmount.forEach((fn) => fn())
 login.stop()
 
@@ -337,16 +342,23 @@ for (const action of ['remove', 'unmount', 'session-change']) {
 
 function listFixture(path, apiName) {
   const calls = []
+  const resolveCalls = []
   const api = {
     [apiName]: (params, signal) => {
       const pending = deferred()
       calls.push({ ...pending, params, signal })
       return pending.promise
     },
+    resolveReport: (id, payload) => {
+      const pending = deferred()
+      resolveCalls.push({ ...pending, id, payload })
+      return pending.promise
+    },
   }
   const context = {
     ref,
     onMounted() {},
+    onBeforeUnmount() {},
     usePagination,
     useLatestRequest,
     useRouter: () => ({ push() {} }),
@@ -360,10 +372,11 @@ function listFixture(path, apiName) {
       script(path),
       context,
       path.includes('Reports')
-        ? 'load,switchTab,tab,list,loading'
+        ? 'load,switchTab,tab,list,loading,openHandle,confirmHandle,handling'
         : 'load,goPage,page,total,posts,loading',
     ),
     calls,
+    resolveCalls,
   }
 }
 const reports = listFixture('../src/views/admin/Reports.vue', 'getReports')
@@ -392,6 +405,15 @@ reports.stop()
 reports.calls[2].resolve({ data: { list: [{ id: 3, status: 'resolved' }], total: 1 } })
 await disposedReport
 assert.equal(reports.list.value[0].id, 2)
+const reportLock = listFixture('../src/views/admin/Reports.vue', 'getReports')
+reportLock.openHandle({ id: 9, status: 'pending' }, 'resolved')
+const firstResolve = reportLock.confirmHandle()
+const secondResolve = reportLock.confirmHandle()
+assert.equal(reportLock.resolveCalls.length, 1, 'double click cannot submit duplicate report resolution')
+reportLock.resolveCalls[0].resolve({ data: null })
+await Promise.all([firstResolve, secondResolve])
+assert.equal(reportLock.handling.value, false)
+reportLock.stop()
 
 const works = listFixture('../src/views/creator/MyPosts.vue', 'getMySummary')
 works.total.value = 40
@@ -426,6 +448,7 @@ function profileFixture() {
         },
       },
       mediaApi: {},
+      compressImage: async (file) => file,
       errorMessage: (_error, fallback) => fallback,
     },
     'save,form,msg',

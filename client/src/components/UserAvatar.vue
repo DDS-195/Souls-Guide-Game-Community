@@ -35,7 +35,7 @@ watch(
       fontSize: Math.round((size || 42) * 0.4) + 'px',
       background:
         props.src && !failed
-          ? `url(${props.src}) center/cover`
+          ? 'var(--bg-card)'
           : 'linear-gradient(135deg, var(--amber-dim), var(--amber))',
     }"
   >

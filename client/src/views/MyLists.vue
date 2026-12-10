@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 我的列表单页（2026-08-07）：/me/following|followers|favorites|history 四路由共用本组件，
 // 按 route.path 区分列表类型，每类独立分页、独立标题
-import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { gameApi, interactApi, postApi } from '../api'
@@ -99,7 +99,7 @@ const { next, isLatest, signal } = useLatestRequest()
 // 异常被 load() 的 catch 吞掉 → 历史列表永远为空（2026-08-09 实测根因）
 // ⚠ historyAll 必须 ref：script setup 顶层普通变量是 setup() 返回值拷贝，模板读不到新值（2026-08-09 实测坑）
 const historyAll = ref<HistorySnapshot[]>([])
-let realMap = new Map<number, Post>()
+const realMap = shallowRef(new Map<number, Post>())
 
 watch(
   () => [route.path, route.query.view, route.query.game],
@@ -174,18 +174,18 @@ async function loadHistory(seq: number) {
   hasMore.value = list.value.length < total.value
   const ids = historyAll.value.map((item) => item.id).filter(Boolean)
   if (!ids.length) {
-    realMap = new Map()
+    realMap.value = new Map()
     return
   }
   try {
-    const r = await postApi.getList({ ids: ids.join(','), pageSize: 50 })
+    const r = await postApi.getList({ ids: ids.join(','), pageSize: 50 }, signal())
     if (!isLatest(seq)) {
       return
     } // 已切换到其他 Tab，丢弃过期实时补齐结果
-    realMap = new Map(r.data.list.map((post) => [post.id, post]))
+    realMap.value = new Map(r.data.list.map((post) => [post.id, post]))
   } catch {
     if (isLatest(seq)) {
-      realMap = new Map()
+      realMap.value = new Map()
     }
   }
 }
@@ -230,7 +230,7 @@ function parsePost(p: ListItem) {
 
 // 历史卡片：实时数据优先（头像/封面/标题等与当前状态同步），浏览时间用本地记录（历史语义）
 function histPost(h: ListItem) {
-  const real = realMap.get(h.id)
+  const real = realMap.value.get(h.id)
   return parsePost({ ...(real || h), time: h.time || real?.created_at?.slice(0, 10) || '' })
 }
 </script>

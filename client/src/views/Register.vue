@@ -138,7 +138,11 @@ async function handleRegister() {
         </button>
       </form>
 
-      <p class="auth-switch">已有账号？<router-link to="/login">立即登录</router-link></p>
+      <p class="auth-switch"
+        >已有账号？<router-link :to="{ path: '/login', query: route.query }"
+          >立即登录</router-link
+        ></p
+      >
     </div>
   </div>
 </template>

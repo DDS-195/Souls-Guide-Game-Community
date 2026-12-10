@@ -10,6 +10,7 @@ import { usePagination } from '../composables/usePagination'
 import type { Notification, NotificationType } from '../types/api'
 import { useHorizontalDrag } from '../composables/useHorizontalDrag'
 import { useSelectionIndicator } from '../composables/useSelectionIndicator'
+import { acquireScrollLock } from '../utils/scrollLock'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -78,7 +79,7 @@ const hasTarget = (n: Notification) => ['post', 'user', 'creatorship'].includes(
 let alive = true
 let ticket = 0
 let returnFocus: HTMLElement | null = null
-let oldOverflow = ''
+let releaseScroll: (() => void) | undefined
 const session = userStore.token
 const current = () => alive && session === userStore.token
 async function load() {
@@ -190,19 +191,26 @@ async function open(n: Notification) {
   readError.value = ''
   notice.value = ''
   await nextTick()
-  if (!current()) {
+  if (!current() || !detail.value) {
     return
   }
-  oldOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-  dialog.value?.showModal()
+  releaseScroll ??= acquireScrollLock()
+  if (dialog.value && !dialog.value.open) {
+    dialog.value.showModal()
+  }
   void markOne(n)
 }
 function close() {
-  dialog.value?.close()
+  if (dialog.value?.open) {
+    dialog.value.close()
+  }
   detail.value = null
-  document.body.style.overflow = oldOverflow
-  returnFocus?.focus({ preventScroll: true })
+  releaseScroll?.()
+  releaseScroll = undefined
+  if (returnFocus?.isConnected) {
+    returnFocus.focus({ preventScroll: true })
+  }
+  returnFocus = null
 }
 async function goTarget() {
   if (!detail.value || jumping.value) {
@@ -236,10 +244,12 @@ onMounted(() => void load())
 onBeforeUnmount(() => {
   alive = false
   ticket++
-  if (detail.value) {
-    dialog.value?.close()
-    document.body.style.overflow = oldOverflow
+  if (dialog.value?.open) {
+    dialog.value.close()
   }
+  detail.value = null
+  releaseScroll?.()
+  releaseScroll = undefined
 })
 </script>
 
@@ -247,7 +257,7 @@ onBeforeUnmount(() => {
   <div class="notifications-page">
     <header class="heading">
       <div class="title-line">
-        <h2>消息通知</h2>
+        <h1>通知</h1>
         <span
           v-if="userStore.unreadCount"
           class="count"
@@ -285,7 +295,7 @@ onBeforeUnmount(() => {
           "
           @click="markAll"
         >
-          {{ marking ? '处理中…' : type ? '此类已读' : '全部已读' }}
+          {{ marking ? '标记中…' : type ? '此类标为已读' : '全部标为已读' }}
         </button>
       </div>
     </header>
@@ -326,7 +336,6 @@ onBeforeUnmount(() => {
       </button>
     </nav>
     <div class="feed-toolbar">
-      <span>{{ type ? labels[type as NotificationType] : '全部消息' }}</span>
       <label class="unread-switch"
         ><input
           type="checkbox"
@@ -342,12 +351,18 @@ onBeforeUnmount(() => {
       >{{ notice }}</p
     >
     <AppEmpty
-      v-if="loading || error || !list.length"
+      v-if="loading || error"
       :loading="loading"
       :error="error"
-      :empty-text="tab === 'unread' ? '没有未读消息' : '暂时没有这类消息'"
       @retry="load"
     />
+    <p
+      v-else-if="!list.length"
+      class="empty-feed"
+      role="status"
+    >
+      {{ tab === 'unread' ? '没有未读消息' : type ? '暂时没有这类消息' : '暂时没有通知' }}
+    </p>
     <template v-else>
       <div class="notification-list">
         <button
@@ -524,7 +539,7 @@ onBeforeUnmount(() => {
 .notifications-page {
   max-width: 800px;
   margin: 0 auto;
-  padding: 30px 24px 44px;
+  padding: 28px 24px 44px;
   color: var(--text-primary);
 }
 .heading,
@@ -538,13 +553,14 @@ onBeforeUnmount(() => {
 }
 .heading {
   justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 24px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 .title-line {
   gap: 12px;
   min-width: 0;
 }
+h1,
 h2 {
   margin: 0;
   font-size: 1.2rem;
@@ -552,9 +568,10 @@ h2 {
   color: var(--text-primary);
 }
 .count {
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .header-actions {
   gap: 6px;
@@ -580,9 +597,11 @@ input:focus-visible {
   justify-content: center;
   background: transparent;
   border: 0;
-  min-height: 36px;
-  padding: 6px 8px;
-  font-size: 0.78rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 0.8rem;
+  white-space: nowrap;
   border-radius: 6px;
 }
 .quiet-button:hover:not(:disabled) {
@@ -592,7 +611,7 @@ input:focus-visible {
 .category-tabs {
   position: relative;
   display: flex;
-  gap: 26px;
+  gap: 12px;
   overflow-x: auto;
   border-bottom: 1px solid var(--border-subtle);
   scrollbar-width: none;
@@ -605,7 +624,16 @@ input:focus-visible {
   display: none;
 }
 .category-tabs .selection-indicator {
-  display: none;
+  z-index: 1;
+  background: transparent;
+}
+.category-tabs .selection-indicator::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 0;
+  height: 2px;
+  background: var(--amber);
+  border-radius: 1px;
 }
 .category-tabs button {
   cursor: grab;
@@ -620,36 +648,39 @@ input:focus-visible {
 .category-tabs button {
   position: relative;
   flex-shrink: 0;
-  padding: 0 0 14px;
+  padding: 0 8px;
   border: 0;
   background: transparent;
-  font-size: 0.86rem;
-  min-height: 38px;
+  font-size: 0.85rem;
+  min-height: 44px;
+  min-width: 44px;
+  white-space: nowrap;
 }
 .category-tabs button.active {
   color: var(--amber);
-  font-weight: 600;
 }
-.category-tabs button.active::after {
+.category-tabs button:not(.active):hover {
+  color: var(--text-primary);
+}
+.category-tabs:not(.has-indicator) button.active::after {
   content: '';
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  inset: auto 8px 0;
   height: 2px;
   border-radius: 2px;
   background: var(--amber);
 }
 .feed-toolbar {
-  justify-content: space-between;
-  margin: 18px 0 8px;
+  justify-content: flex-end;
+  margin: 4px 0;
   font-size: 0.75rem;
   color: var(--text-muted);
 }
 .unread-switch {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  min-height: 44px;
   cursor: pointer;
 }
 .unread-switch input {
@@ -664,15 +695,21 @@ input:focus-visible {
   line-height: 1.6;
 }
 .notification-list {
-  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.empty-feed {
+  padding: 28px 0;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
 }
 .notification-row {
   width: 100%;
   box-sizing: border-box;
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding: 20px 8px;
+  gap: 12px;
+  padding: 16px 8px;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   background: transparent;
@@ -693,8 +730,8 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: var(--amber);
-  background: var(--amber-glow);
+  color: var(--text-secondary);
+  background: var(--bg-hover);
 }
 .unread-dot {
   position: absolute;
@@ -709,7 +746,7 @@ input:focus-visible {
 .row-body {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
 }
@@ -780,7 +817,7 @@ time {
   overflow-y: auto;
   overscroll-behavior: contain;
   box-sizing: border-box;
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
 }
 .notification-dialog::backdrop {
   background: rgba(0, 0, 0, 0.32);
@@ -812,6 +849,8 @@ time {
 }
 .dialog-body header button {
   border: 0;
+  min-width: 44px;
+  min-height: 44px;
   font-size: 1.25rem;
   flex-shrink: 0;
   padding: 2px 9px;
@@ -844,56 +883,20 @@ time {
 }
 @media (max-width: 767px) {
   .category-tabs {
-    gap: 6px;
-    padding: 4px 0;
-    border-bottom: 0;
-  }
-  .category-tabs button {
-    padding: 7px 14px;
-    min-height: 34px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 20px;
-    background: var(--bg-card);
-    font-size: 0.8rem;
-    white-space: nowrap;
-    transition:
-      color 180ms ease,
-      background-color 180ms ease,
-      border-color 180ms ease;
-  }
-  .category-tabs button > span {
-    position: relative;
-    z-index: 2;
-  }
-  .category-tabs button.active {
-    color: var(--on-amber);
-    background: var(--amber);
-    border-color: var(--amber);
-    font-weight: 500;
-  }
-  .category-tabs button.active::after {
-    display: none;
-  }
-  .category-tabs.has-indicator button.active {
-    background: transparent;
-    border-color: transparent;
-  }
-  .category-tabs .selection-indicator {
-    display: block;
-    z-index: 1;
+    gap: 8px;
   }
 }
 @media (max-width: 520px) {
   .notifications-page {
-    padding: 22px 16px 32px;
+    padding: 16px 16px 32px;
   }
   .heading {
     align-items: flex-start;
-    margin-bottom: 20px;
+    margin-bottom: 8px;
   }
   .title-line {
     flex-wrap: wrap;
-    gap: 5px 10px;
+    gap: 4px 8px;
   }
   .count {
     font-size: 0.7rem;
@@ -902,7 +905,7 @@ time {
     font-size: 0.8rem;
   }
   .notification-row {
-    padding: 18px 0;
+    padding: 16px 0;
     gap: 12px;
   }
   .row-heading {

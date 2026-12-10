@@ -4,9 +4,9 @@ const storageBudget = require('../utils/storageBudget')
 function createUploadCapacity({ statfs = fs.statfs, env = process.env } = {}) {
   let active = 0
   return async (req, res, next) => {
-    const upload =
-      req.method === 'POST' &&
-      (req.is('multipart/form-data') || req.path === '/api/media/upload/video/merge')
+    const normalizedPath = String(req.path || '').replace(/\/+$/, '')
+    const isMerge = normalizedPath === '/api/media/upload/video/merge'
+    const upload = req.method === 'POST' && (req.is('multipart/form-data') || isMerge)
     if (!upload || env.NODE_ENV !== 'production') {
       return next()
     }
@@ -30,10 +30,10 @@ function createUploadCapacity({ statfs = fs.statfs, env = process.env } = {}) {
     res.once('close', release)
     try {
       // Merge jobs reserve their own output space until completion, independent of HTTP.
-      releaseSpace = await storageBudget.reserve(
-        req.path.endsWith('/merge') ? 0 : 20 * 1024 * 1024,
-        { env, statfs },
-      )
+      releaseSpace = await storageBudget.reserve(isMerge ? 0 : 20 * 1024 * 1024, {
+        env,
+        statfs,
+      })
       if (!released) {
         next()
       } else {

@@ -182,14 +182,16 @@ async function addComment(userId, postId, content, parentId = null) {
       if (!post) {
         return null
       }
+      let parent = null
       if (parentId) {
-        const [[parent]] = await db.execute('SELECT id FROM comments WHERE id=? AND post_id=?', [
-          parentId,
-          postId,
-        ])
-        if (!parent) {
-          return null
+        const [[found]] = await db.execute(
+          'SELECT id, user_id FROM comments WHERE id=? AND post_id=?',
+          [parentId, postId],
+        )
+        if (!found) {
+          return 'missing_parent'
         }
+        parent = found
         await assertReplyDepth(db, parentId)
       }
       await rejectDuplicateComment(db, userId, postId, parentId, content)
@@ -199,13 +201,25 @@ async function addComment(userId, postId, content, parentId = null) {
       )
       await db.execute('UPDATE posts SET comment_count = comment_count + 1 WHERE id=?', [postId])
       await analyticsService.recordPostEvent(db, { eventType: 'comment', post, actorId: userId })
-      if (post.user_id !== userId) {
-        const preview = content.length > 50 ? content.slice(0, 50) + '...' : content
+      const preview = content.length > 50 ? content.slice(0, 50) + '...' : content
+      if (post.user_id !== userId && (!parent || post.user_id !== parent.user_id)) {
         await require('./notificationService').emit(
           db,
           post.user_id,
           userId,
           'comment',
+          'post',
+          postId,
+          preview,
+          result.insertId,
+        )
+      }
+      if (parent && parent.user_id && parent.user_id !== userId) {
+        await require('./notificationService').emit(
+          db,
+          parent.user_id,
+          userId,
+          'reply',
           'post',
           postId,
           preview,

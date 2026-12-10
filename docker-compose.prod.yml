@@ -34,5 +34,4 @@ services:
     ports:
       - '443:443'
     volumes:
-      - server-uploads:/usr/share/nginx/html/uploads:ro
       - ./nginx/certs:/etc/nginx/certs:ro

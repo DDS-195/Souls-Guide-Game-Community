@@ -672,194 +672,127 @@ async function save(status: 'draft' | 'pending') {
       >未保存内容已暂存本机</p
     >
     <div :inert="loading || !!recoverable || undefined">
-      <p
-        v-if="originalStatus === 'published' || originalStatus === 'pending'"
-        role="note"
-        style="color: var(--amber); margin-bottom: 16px; line-height: 1.6"
-      >
+      <p v-if="originalStatus === 'published' || originalStatus === 'pending'" role="note" class="review-note">
         保存修改后将重新排队审核；已发布文章的原版本继续公开，新版本审核通过后替换。
       </p>
 
-      <input
-        v-model="form.title"
-        class="field title-input"
-        placeholder="攻略标题（必填）"
-      />
+      <div class="article-form">
+        <section class="editor-main" aria-labelledby="body-heading">
+          <input v-model="form.title" class="field title-input" placeholder="攻略标题（必填）" aria-label="攻略标题" />
 
-      <div class="row">
-        <select
-          v-model="form.game_id"
-          class="field select-field"
-          :disabled="gamesLoading || !!gamesError"
-          aria-label="所属游戏"
-        >
-          <option
-            disabled
-            :value="0"
-            >请选择可用游戏</option
-          >
-          <option
-            v-for="g in games.filter((g) => g.status === 1 || g.id === originalGameId)"
-            :key="g.id"
-            :value="g.id"
-          >
-            {{ g.name }}{{ g.status !== 1 ? '（已停用，保留原归属）' : '' }}
-          </option>
-        </select>
-        <select
-          v-model="form.category"
-          class="field select-field"
-        >
-          <option
-            v-for="c in CATEGORIES"
-            :key="c"
-            :value="c"
-            >{{ c }}</option
-          >
-        </select>
-      </div>
-      <p
-        v-if="gamesError"
-        role="alert"
-        >{{ gamesError }} <button @click="loadGames">重试</button></p
-      >
-      <p v-else-if="!gamesLoading && !games.some((g) => g.status === 1) && !originalGameId">
-        暂无可用游戏，请联系管理员。
-      </p>
-      <input
-        v-model="form.tags"
-        class="field tags-input"
-        placeholder="标签（逗号分隔）"
-      />
-
-      <details
-        class="guide-editor"
-        :open="!!guide.summary || !!guide.game_version || guide.spoiler !== 'none'"
-      >
-        <summary>攻略概况 <span>选填，帮助玩家判断是否适用</span></summary>
-        <label
-          >先看结论<textarea
-            v-model="guide.summary"
-            class="field"
-            rows="2"
-            maxlength="400"
-            placeholder="简要说明核心打法、路线或搭配结论"
-          />
-        </label>
-        <label
-          >适用游戏版本<input
-            v-model="guide.game_version"
-            class="field"
-            maxlength="40"
-            placeholder="例如：游戏补丁版本 / DLC；未确认可留空"
-        /></label>
-        <label
-          >前置条件<textarea
-            v-model="guide.prerequisites"
-            class="field"
-            rows="2"
-            maxlength="600"
-            placeholder="建议等级、装备、周目或任务条件"
-          />
-        </label>
-        <label
-          >剧透提示<select
-            v-model="guide.spoiler"
-            class="field"
-            ><option value="none">无剧透</option
-            ><option value="minor">轻微剧透</option
-            ><option value="major">重要剧情剧透</option></select
-          ></label
-        >
-      </details>
-
-      <div class="template-row"
-        ><span>正文组织：{{ form.category }}</span
-        ><button
-          class="toolbar-btn"
-          type="button"
-          @click="insertTemplate"
-          >使用分类模板</button
-        ></div
-      >
-
-      <VideoUploader
-        v-model="videoUrl"
-        @busy="videoUploading = $event"
-      />
-      <details
-        v-if="videoUrl || chapterText"
-        class="guide-editor"
-      >
-        <summary>视频时间点 <span>选填，每行一个，按时间递增</span></summary>
-        <textarea
-          v-model="chapterText"
-          aria-label="视频时间点"
-          class="field"
-          rows="3"
-          placeholder="00:00 准备与装备&#10;00:15 第二阶段"
-        />
-        <p>最多30个，支持 分:秒 或 时:分:秒；请核对实际视频长度。替换视频后请重新核对时间点。</p>
-      </details>
-
-      <div class="cover-box">
-        <div
-          v-if="!coverUrl"
-          class="cover-empty"
-          @click="coverInput?.click()"
-        >
-          <span>{{ coverUploading ? '封面上传中…' : '设置封面（可选，16:9）' }}</span>
-        </div>
-        <div
-          v-else
-          class="cover-preview"
-        >
-          <img
-            :src="coverUrl"
-            alt="封面"
-          />
-          <div class="cover-actions">
-            <button
-              class="cover-btn"
-              @click="coverInput?.click()"
-              >替换</button
+          <div class="row">
+            <select
+              v-model="form.game_id"
+              class="field select-field"
+              :disabled="gamesLoading || !!gamesError"
+              aria-label="所属游戏"
             >
-            <button
-              class="cover-btn cover-btn-danger"
-              @click="removeCover"
-              >移除</button
-            >
+              <option disabled :value="0">请选择可用游戏</option>
+              <option
+                v-for="g in games.filter((g) => g.status === 1 || g.id === originalGameId)"
+                :key="g.id"
+                :value="g.id"
+              >
+                {{ g.name }}{{ g.status !== 1 ? '（已停用，保留原归属）' : '' }}
+              </option>
+            </select>
+            <select v-model="form.category" class="field select-field" aria-label="攻略分类">
+              <option v-for="c in CATEGORIES" :key="c" :value="c">{{ c }}</option>
+            </select>
           </div>
-        </div>
-        <input
-          ref="coverInput"
-          type="file"
-          accept="image/*"
-          hidden
-          @change="uploadCover"
-        />
-      </div>
+          <p v-if="gamesError" role="alert">{{ gamesError }} <button @click="loadGames">重试</button></p>
+          <p v-else-if="!gamesLoading && !games.some((g) => g.status === 1) && !originalGameId">
+            暂无可用游戏，请联系管理员。
+          </p>
+          <div class="template-row">
+            <h3 id="body-heading">正文</h3>
+            <button class="toolbar-btn" type="button" @click="insertTemplate">插入分类模板</button>
+          </div>
+          <div class="editor-wrap">
+            <p v-if="!richReady" class="editor-status" :role="richError ? 'alert' : 'status'">
+              {{ richError ? '正文编辑器加载失败，已输入内容仍保留。' : '正在加载正文编辑器…' }}
+              <button class="toolbar-btn" type="button" @click="reloadEditorPage">重新加载页面</button>
+            </p>
+            <RichTextEditor
+              v-model="form.content"
+              :disabled="loading || !!recoverable"
+              @busy="editorUploading = $event"
+              @ready="richReady = $event"
+            />
+          </div>
+        </section>
+        <aside class="article-settings" aria-labelledby="settings-heading">
+          <h3 id="settings-heading">攻略设置</h3>
+          <input v-model="form.tags" class="field tags-input" placeholder="标签，用逗号分隔" aria-label="攻略标签" />
 
-      <div class="editor-wrap">
-        <p
-          v-if="!richReady"
-          class="editor-status"
-          :role="richError ? 'alert' : 'status'"
-        >
-          {{ richError ? '正文编辑器加载失败，已输入内容仍保留。' : '正在加载正文编辑器…' }}
-          <button
-            class="toolbar-btn"
-            type="button"
-            @click="reloadEditorPage"
-            >重新加载页面</button
-          >
-        </p>
-        <RichTextEditor
-          v-model="form.content"
-          :disabled="loading || !!recoverable"
-          @busy="editorUploading = $event"
-          @ready="richReady = $event"
-        />
+          <details class="guide-editor" :open="!!guide.summary || !!guide.game_version || guide.spoiler !== 'none'">
+            <summary>攻略概况 <span>选填，帮助玩家判断是否适用</span></summary>
+            <label
+              >先看结论<textarea
+                v-model="guide.summary"
+                class="field"
+                rows="2"
+                maxlength="400"
+                placeholder="简要说明核心打法、路线或搭配结论"
+              />
+            </label>
+            <label
+              >适用游戏版本<input
+                v-model="guide.game_version"
+                class="field"
+                maxlength="40"
+                placeholder="例如：游戏补丁版本 / DLC；未确认可留空"
+            /></label>
+            <label
+              >前置条件<textarea
+                v-model="guide.prerequisites"
+                class="field"
+                rows="2"
+                maxlength="600"
+                placeholder="建议等级、装备、周目或任务条件"
+              />
+            </label>
+            <label
+              >剧透提示<select v-model="guide.spoiler" class="field">
+                <option value="none">无剧透</option>
+                <option value="minor">轻微剧透</option>
+                <option value="major">重要剧情剧透</option>
+              </select></label
+            >
+          </details>
+          <VideoUploader v-model="videoUrl" @busy="videoUploading = $event" />
+          <details v-if="videoUrl || chapterText" class="guide-editor">
+            <summary>视频时间点 <span>选填，每行一个，按时间递增</span></summary>
+            <textarea
+              v-model="chapterText"
+              aria-label="视频时间点"
+              class="field"
+              rows="3"
+              placeholder="00:00 准备与装备&#10;00:15 第二阶段"
+            />
+            <p>最多30个，支持 分:秒 或 时:分:秒；请核对实际视频长度。替换视频后请重新核对时间点。</p>
+          </details>
+
+          <div class="cover-box">
+            <button
+              v-if="!coverUrl"
+              class="cover-empty"
+              type="button"
+              :disabled="coverUploading"
+              @click="coverInput?.click()"
+            >
+              <span>{{ coverUploading ? '封面上传中…' : '设置封面（可选，16:9）' }}</span>
+            </button>
+            <div v-else class="cover-preview">
+              <img :src="coverUrl" alt="封面" />
+              <div class="cover-actions">
+                <button class="cover-btn" @click="coverInput?.click()">替换</button>
+                <button class="cover-btn cover-btn-danger" @click="removeCover">移除</button>
+              </div>
+            </div>
+            <input ref="coverInput" type="file" accept="image/*" hidden @change="uploadCover" />
+          </div>
+        </aside>
       </div>
 
       <div class="actions">
@@ -893,10 +826,8 @@ async function save(status: 'draft' | 'pending') {
 
 <style scoped>
 .guide-editor {
-  padding: 14px;
-  margin-bottom: 16px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  padding: 12px 0;
+  border-top: 1px solid var(--border-subtle);
   color: var(--text-secondary);
 }
 .guide-editor summary {
@@ -909,6 +840,10 @@ async function save(status: 'draft' | 'pending') {
   font-size: 0.75rem;
   color: var(--text-muted);
   line-height: 1.6;
+}
+.guide-editor summary span {
+  display: block;
+  margin-top: 4px;
 }
 .guide-editor label {
   display: block;
@@ -924,10 +859,66 @@ async function save(status: 'draft' | 'pending') {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin: 0 0 14px;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+.template-row h3,
+.article-settings h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.article-form {
+  display: grid;
+  gap: 24px;
+}
+.editor-main,
+.article-settings {
+  min-width: 0;
+}
+.article-settings {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.article-settings :deep(.video-uploader) {
+  margin-bottom: 0;
+}
+.article-settings :deep(.vz-empty) {
+  min-height: 76px;
+  height: auto;
+  align-items: flex-start;
+  padding: 12px;
+  font-size: 0.8125rem;
+  text-align: left;
+  gap: 4px;
+  border-color: var(--border-subtle);
+}
+.article-settings :deep(.vz-empty svg) {
+  display: none;
+}
+.article-settings :deep(.vz-empty small) {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.review-note {
+  color: var(--text-secondary);
+  border-left: 2px solid var(--amber);
+  padding-left: 12px;
+  margin-bottom: 16px;
+  font-size: 0.875rem;
+}
+@media (min-width: 960px) {
+  .article-form {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 32px;
+  }
+  .article-settings {
+    border-top: 0;
+    border-left: 1px solid var(--border-subtle);
+    padding: 0 0 0 16px;
+  }
 }
 .draft-note {
   padding: 12px;
@@ -946,25 +937,24 @@ async function save(status: 'draft' | 'pending') {
   margin-bottom: 12px;
 }
 .write-page {
-  max-width: 900px;
+  max-width: 1152px;
   margin: 0 auto;
-  padding: 20px;
+  padding: 24px;
 }
 @media (max-width: 767px) {
   .write-page {
-    padding: 12px 14px;
+    padding: 16px;
   }
 }
 
 .page-title {
-  font-family: var(--font-display);
-  color: var(--amber);
-  font-size: 1.3rem;
+  font-size: 1.375rem;
   margin-bottom: 16px;
 }
 
 .field {
   width: 100%;
+  min-height: 40px;
   padding: 10px 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -1003,40 +993,41 @@ async function save(status: 'draft' | 'pending') {
 } /* 游戏/分类对称，各占 50% */
 .tags-input {
   width: 100%;
-  margin-bottom: 14px;
 }
-@media (max-width: 767px) {
+@media (max-width: 380px) {
   .row {
     flex-wrap: wrap;
   }
   .select-field {
     flex: 1 1 100%;
   }
-  .tags-input {
-    flex: 1 1 100%;
-  }
 }
 
 /* 封面（可选，16:9） */
-.cover-box {
-  margin-bottom: 14px;
-}
 .cover-empty {
   display: flex;
   align-items: center;
-  justify-content: center;
-  height: 90px;
-  border: 1px dashed var(--border-hover);
-  border-radius: var(--radius-md);
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-muted);
   font-size: 0.85rem;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  text-align: left;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 .cover-empty:hover {
   border-color: var(--amber);
   color: var(--text-secondary);
+}
+.cover-empty:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 .cover-preview {
   position: relative;
@@ -1066,7 +1057,9 @@ async function save(status: 'draft' | 'pending') {
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
   font-family: inherit;
 }
 .cover-btn:hover {
@@ -1077,27 +1070,23 @@ async function save(status: 'draft' | 'pending') {
   color: var(--red);
 }
 
-/* 工具栏（手机降级模式） */
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
 .toolbar-btn {
-  padding: 8px 16px;
+  min-height: 36px;
+  padding: 4px 12px;
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
-  background: rgba(232, 168, 56, 0.12);
-  color: var(--amber);
-  border: 1px solid rgba(232, 168, 56, 0.35);
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
   font-family: inherit;
 }
 .toolbar-btn:hover {
-  background: rgba(232, 168, 56, 0.25);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 .toolbar-btn:disabled {
   opacity: 0.6;
@@ -1115,14 +1104,23 @@ async function save(status: 'draft' | 'pending') {
 
 /* TinyMCE 容器 */
 .editor-wrap {
-  margin-bottom: 16px;
   min-width: 0;
 }
 
 .actions {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.actions p {
+  margin-right: auto;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
 }
 .btn-sub {
   padding: 10px 24px;
@@ -1132,7 +1130,9 @@ async function save(status: 'draft' | 'pending') {
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
   font-family: inherit;
 }
 .btn-sub:hover {
@@ -1148,7 +1148,7 @@ async function save(status: 'draft' | 'pending') {
   border: none;
   color: var(--on-amber);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast);
   font-family: inherit;
 }
 .btn-main:hover {
@@ -1158,5 +1158,12 @@ async function save(status: 'draft' | 'pending') {
 .btn-sub:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+@media (max-width: 767px) {
+  .field,
+  .toolbar-btn,
+  .actions button {
+    min-height: 44px;
+  }
 }
 </style>

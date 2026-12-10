@@ -67,6 +67,8 @@ async function validateGame(game_id) {
 
 async function getList(req, res) {
   const { game_id, category, keyword, tag, tag_id, user_id, ids, sort } = req.query
+  const positiveId = (value) =>
+    typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
   if (
     keyword !== undefined &&
     (typeof keyword !== 'string' || Array.from(keyword.trim()).length > 200)
@@ -76,20 +78,30 @@ async function getList(req, res) {
   if (category !== undefined && !CATEGORIES.includes(category)) {
     return response.error(res, '分类不合法')
   }
-  if (
-    game_id !== undefined &&
-    (typeof game_id !== 'string' ||
-      !/^[1-9]\d*$/.test(game_id) ||
-      !Number.isSafeInteger(Number(game_id)))
-  ) {
+  if (game_id !== undefined && !positiveId(game_id)) {
     return response.error(res, '游戏编号无效')
+  }
+  if (user_id !== undefined && !positiveId(user_id)) {
+    return response.error(res, '用户编号无效')
+  }
+  if (tag_id !== undefined && !positiveId(tag_id)) {
+    return response.error(res, '标签编号无效')
+  }
+  if (tag !== undefined && (typeof tag !== 'string' || Array.from(tag.trim()).length > 30)) {
+    return response.error(res, '标签格式无效')
+  }
+  if (ids !== undefined && (typeof ids !== 'string' || ids.length > 2000)) {
+    return response.error(res, '文章编号列表无效')
+  }
+  if (sort !== undefined && (typeof sort !== 'string' || !['latest', 'hot'].includes(sort))) {
+    return response.error(res, '排序方式无效')
   }
   const pagination = parsePagination(req.query, { defaultPageSize: 12, maxPageSize: 50 })
   const result = await postService.findList({
     game_id,
     category,
     keyword: keyword?.trim(),
-    tag,
+    tag: tag?.trim() || undefined,
     tag_id,
     user_id,
     ids,
@@ -111,12 +123,16 @@ async function getDetail(req, res) {
 }
 
 async function recordView(req, res) {
+  const postId = Number(req.params.id)
+  if (!Number.isSafeInteger(postId) || postId < 1) {
+    return response.error(res, '文章编号无效', 400, 400)
+  }
   const visitorId = req.body && req.body.visitor_id
   if (!req.user && (typeof visitorId !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(visitorId))) {
     return response.error(res, 'visitor_id 不合法')
   }
   const result = await analyticsService.recordView({
-    postId: +req.params.id,
+    postId,
     actorId: req.user ? req.user.id : null,
     visitorId: typeof visitorId === 'string' ? visitorId : '',
     userAgent: req.get('user-agent') || '',

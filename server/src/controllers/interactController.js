@@ -79,6 +79,9 @@ async function addComment(req, res) {
   if (id === null) {
     return response.error(res, '文章不存在', 404, 404)
   }
+  if (id === 'missing_parent') {
+    return response.error(res, '回复的评论不存在', 404, 404)
+  }
   response.success(res, { id }, '评论成功')
 }
 

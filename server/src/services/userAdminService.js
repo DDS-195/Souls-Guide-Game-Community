@@ -135,56 +135,59 @@ async function preview(uid) {
 }
 async function remove(uid, body, actor) {
   const why = reason(body)
-  return withTransaction(async (db) => {
-    const u = await target(db, uid)
-    await db.execute(
-      `SELECT id FROM posts WHERE user_id=? OR id IN (SELECT post_id FROM comments WHERE user_id=?)
-      OR id IN (SELECT post_id FROM likes WHERE user_id=?) ORDER BY id FOR UPDATE`,
-      [uid, uid, uid],
-    )
-    const info = await impact(db, u)
-    if (info.announcement_count) {
-      fail('该用户发布过公告，不能删除')
-    }
-    if (body.username !== u.username || body.fingerprint !== info.fingerprint) {
-      fail('删除确认或影响范围已变化，请重新预览', 409)
-    }
-    const [affected] = await db.execute(
-      'SELECT post_id FROM likes WHERE user_id=? UNION SELECT post_id FROM comments WHERE user_id=?',
-      [uid, uid],
-    )
-    const [assets] = await db.execute('SELECT url FROM upload_assets WHERE owner_id=?', [uid])
-    const [covers] = await db.execute('SELECT cover AS url FROM posts WHERE user_id=?', [uid])
-    const [media] = await db.execute(
-      'SELECT m.url FROM media m JOIN posts p ON p.id=m.post_id WHERE p.user_id=?',
-      [uid],
-    )
-    const urls = [...assets, ...covers, ...media, { url: u.avatar }]
-    for (const { url } of urls) {
-      if (typeof url === 'string' && url.startsWith('/uploads/')) {
-        await db.execute('INSERT IGNORE INTO user_asset_cleanup (url) VALUES (?)', [url])
-      }
-    }
-    // 清除正文与身份，但保留节点和 parent_id；其文章下的整棵评论树仍随文章删除。
-    await db.execute(
-      "UPDATE comments SET content='[该评论已删除]',is_deleted=1,user_id=NULL WHERE user_id=?",
-      [uid],
-    )
-    await event(db, actor, u, 'delete', why, info)
-    const [ownPosts] = await db.execute('SELECT id FROM posts WHERE user_id=? ORDER BY id', [uid])
-    await require('../utils/deletePostComments')(
-      db,
-      ownPosts.map((p) => p.id),
-    )
-    await db.execute('DELETE FROM users WHERE id=?', [uid])
-    for (const row of affected) {
+  return withTransaction(
+    async (db) => {
+      const u = await target(db, uid)
       await db.execute(
-        `UPDATE posts SET like_count=(SELECT COUNT(*) FROM likes WHERE post_id=?),
-      comment_count=(SELECT COUNT(*) FROM comments WHERE post_id=?) WHERE id=?`,
-        [row.post_id, row.post_id, row.post_id],
+        `SELECT id FROM posts WHERE user_id=? OR id IN (SELECT post_id FROM comments WHERE user_id=?)
+        OR id IN (SELECT post_id FROM likes WHERE user_id=?) ORDER BY id FOR UPDATE`,
+        [uid, uid, uid],
       )
-    }
-    return { deleted: 1, ...info, comment_count: info.removed_comment_count }
-  })
+      const info = await impact(db, u)
+      if (info.announcement_count) {
+        fail('该用户发布过公告，不能删除')
+      }
+      if (body.username !== u.username || body.fingerprint !== info.fingerprint) {
+        fail('删除确认或影响范围已变化，请重新预览', 409)
+      }
+      const [affected] = await db.execute(
+        'SELECT post_id FROM likes WHERE user_id=? UNION SELECT post_id FROM comments WHERE user_id=?',
+        [uid, uid],
+      )
+      const [assets] = await db.execute('SELECT url FROM upload_assets WHERE owner_id=?', [uid])
+      const [covers] = await db.execute('SELECT cover AS url FROM posts WHERE user_id=?', [uid])
+      const [media] = await db.execute(
+        'SELECT m.url FROM media m JOIN posts p ON p.id=m.post_id WHERE p.user_id=?',
+        [uid],
+      )
+      const urls = [...assets, ...covers, ...media, { url: u.avatar }]
+      for (const { url } of urls) {
+        if (typeof url === 'string' && url.startsWith('/uploads/')) {
+          await db.execute('INSERT IGNORE INTO user_asset_cleanup (url) VALUES (?)', [url])
+        }
+      }
+      // 清除正文与身份，但保留节点和 parent_id；其文章下的整棵评论树仍随文章删除。
+      await db.execute(
+        "UPDATE comments SET content='[该评论已删除]',is_deleted=1,user_id=NULL WHERE user_id=?",
+        [uid],
+      )
+      await event(db, actor, u, 'delete', why, info)
+      const [ownPosts] = await db.execute('SELECT id FROM posts WHERE user_id=? ORDER BY id', [uid])
+      await require('../utils/deletePostComments')(
+        db,
+        ownPosts.map((p) => p.id),
+      )
+      await db.execute('DELETE FROM users WHERE id=?', [uid])
+      for (const row of affected) {
+        await db.execute(
+          `UPDATE posts SET like_count=(SELECT COUNT(*) FROM likes WHERE post_id=?),
+        comment_count=(SELECT COUNT(*) FROM comments WHERE post_id=?) WHERE id=?`,
+          [row.post_id, row.post_id, row.post_id],
+        )
+      }
+      return { deleted: 1, ...info, comment_count: info.removed_comment_count }
+    },
+    { deadlockRetries: 3 },
+  )
 }
 module.exports = { id, list, setStatus, preview, remove }

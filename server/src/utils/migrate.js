@@ -46,6 +46,7 @@ async function runMigrations() {
       require('../../db/migrations/016_post_revisions'),
       require('../../db/migrations/017_review_guards'),
       require('../../db/migrations/018_feed_sort_indexes'),
+      require('../../db/migrations/019_media_url_indexes'),
     ]) {
       if (applied.has(migration.version)) {
         continue

@@ -25,12 +25,12 @@ module.exports = async function mediaAccess(req, res, next) {
   try {
     const [[visibility]] = await pool.execute(
       `SELECT
+        EXISTS(SELECT 1 FROM upload_assets a JOIN post_assets pa ON pa.asset_id=a.id JOIN posts p ON p.id=pa.post_id
+          WHERE a.url=? AND a.status='attached' AND p.status='published') OR
         EXISTS(SELECT 1 FROM users WHERE avatar=?) OR
         EXISTS(SELECT 1 FROM games WHERE cover=?) OR
         EXISTS(SELECT 1 FROM posts WHERE cover=? AND status='published') OR
-        EXISTS(SELECT 1 FROM media m JOIN posts p ON p.id=m.post_id WHERE m.url=? AND p.status='published') OR
-        EXISTS(SELECT 1 FROM upload_assets a JOIN post_assets pa ON pa.asset_id=a.id JOIN posts p ON p.id=pa.post_id
-          WHERE a.url=? AND a.status='attached' AND p.status='published') AS is_public`,
+        EXISTS(SELECT 1 FROM media m JOIN posts p ON p.id=m.post_id WHERE m.url=? AND p.status='published') AS is_public`,
       [url, url, url, url, url],
     )
     if (Number(visibility.is_public)) {

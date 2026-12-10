@@ -135,7 +135,12 @@ async function loadDetail() {
   statusReady.value = false
   statusLoading.value = false
   statusError.value = false
-  const id = +route.params.id
+  const rawId = String(route.params.id || '')
+  const id = /^[1-9]\d*$/.test(rawId) ? Number(rawId) : NaN
+  if (!Number.isSafeInteger(id) || id < 1) {
+    loadError.value = '文章不存在或已被删除'
+    return
+  }
   const targetPage = Number(route.query.comment_page)
   if (Number.isSafeInteger(targetPage) && targetPage > 0) {
     commentPage.value = targetPage
@@ -378,6 +383,7 @@ async function deleteComment(commentId: number) {
       return
     }
     post.value.comment_count = result.data.comment_count
+    commentStates.delete(commentId)
     await refreshCommentsWithMotion()
     toast('评论已删除', 'success')
   })
@@ -473,21 +479,13 @@ async function submitReport() {
 </script>
 
 <template>
-  <div
-    v-if="post"
-    class="detail-page"
-  >
+  <div v-if="post" class="detail-page">
     <!-- 正文区 -->
     <div class="content-wrapper">
-      <div class="content-area">
+      <article class="article-column">
         <!-- 右上角「...」菜单：举报 -->
         <!-- @click.stop：菜单内部的点击不冒泡到 document，避免 onDocClick 误关（2026-08-08 修复） -->
-        <div
-          ref="menuRef"
-          class="post-menu"
-          @click.stop
-          @keydown.esc.stop="closeArticleOverlays"
-        >
+        <div ref="menuRef" class="post-menu" @click.stop @keydown.esc.stop="closeArticleOverlays">
           <button
             type="button"
             class="more-btn"
@@ -520,39 +518,21 @@ async function submitReport() {
             </svg>
           </button>
           <Transition name="anchored-menu">
-            <div
-              v-if="menuOpen"
-              class="more-dropdown"
-              :class="{ wide: reporting }"
-            >
+            <div v-if="menuOpen" class="more-dropdown" :class="{ wide: reporting }">
               <template v-if="!reporting">
-                <button
-                  type="button"
-                  class="more-item"
-                  @click="sharePost"
-                  >🔗 分享</button
-                >
-                <button
-                  type="button"
-                  class="more-item"
-                  @click="openReport"
-                  >🚩 举报</button
-                >
+                <button type="button" class="more-item" @click="sharePost">分享链接</button>
+                <button type="button" class="more-item" @click="openReport">举报文章</button>
               </template>
               <template v-else>
-                <div class="report-panel-title">举报类型</div>
-                <div class="report-types">
-                  <label
-                    v-for="t in reportTypes"
-                    :key="t"
-                    class="report-type"
-                    :class="{ selected: reportType === t }"
-                  >
+                <div id="article-report-label" class="report-panel-title">举报类型</div>
+                <div class="report-types" role="radiogroup" aria-labelledby="article-report-label">
+                  <label v-for="t in reportTypes" :key="t" class="report-type" :class="{ selected: reportType === t }">
                     <input
                       v-model="reportType"
                       type="radio"
+                      name="article-report-type"
                       :value="t"
-                      hidden
+                      class="report-choice"
                     />
                     <span>{{ t }}</span>
                   </label>
@@ -562,93 +542,70 @@ async function submitReport() {
                   v-model="reportReason"
                   class="report-input"
                   rows="3"
+                  maxlength="480"
                   placeholder="请描述具体原因（必填）"
                   @click.stop
                 />
                 <div class="more-actions">
                   <button
+                    type="button"
                     class="more-action-btn primary"
                     :disabled="busy.report"
                     @click="submitReport"
-                    >{{ busy.report ? '提交中…' : '提交举报' }}</button
                   >
-                  <button
-                    class="more-action-btn"
-                    @click="reporting = false"
-                    >取消</button
-                  >
+                    {{ busy.report ? '提交中…' : '提交举报' }}
+                  </button>
+                  <button type="button" class="more-action-btn" @click="reporting = false">取消</button>
                 </div>
               </template>
             </div>
           </Transition>
         </div>
-        <span class="tag tag-game">{{ post.game_name || post.game_id }}</span>
-        <span class="tag tag-cat">{{ post.category }}</span>
-        <h1
-          data-article-title
-          class="title"
-          >{{ post.title }}</h1
-        >
+        <p class="article-kind">
+          {{ post.game_name || post.game_id }}
+          <span v-if="post.category" class="article-category">{{ post.category }}</span>
+        </p>
+        <h1 data-article-title class="title">{{ post.title }}</h1>
         <!-- 作者信息区：头像 + 昵称（可点击进主页）+ 浏览/时间 + 关注按钮 -->
         <div class="author-bar">
-          <router-link
-            :to="`/user/${post.user_id}`"
-            class="author-link"
-          >
+          <router-link :to="`/user/${post.user_id}`" class="author-link">
             <div class="author-avatar">
-              <img
-                v-if="post.avatar && !avatarFailed"
-                :src="post.avatar"
-                alt="作者头像"
-                @error="avatarFailed = true"
-              />
+              <img v-if="post.avatar && !avatarFailed" :src="post.avatar" alt="作者头像" @error="avatarFailed = true" />
               <span v-else>{{ (post.username || 'U').charAt(0) }}</span>
             </div>
-            <div class="author-info">
-              <div class="author-name">{{ post.nickname || post.username }}</div>
-              <div class="meta">
-                <span>👁 {{ post.view_count }} 浏览</span>
-                <span>{{
+            <span class="author-info">
+              <span class="author-name">{{ post.nickname || post.username }}</span>
+              <span class="article-meta">
+                <time :datetime="post.published_at || post.created_at">{{
                   new Date(post.published_at || post.created_at || '').toLocaleDateString('zh-CN')
-                }}</span>
-              </div>
-            </div>
+                }}</time>
+                <span>{{ post.view_count }} 次浏览</span>
+              </span>
+            </span>
           </router-link>
           <button
             v-if="post.user_id !== userStore.userInfo?.id"
             class="follow-btn"
             :disabled="busy.follow || !statusReady"
             :class="{ followed }"
+            :aria-pressed="followed"
             @click="toggleFollow"
           >
             <FollowLabel :followed="followed" />
           </button>
         </div>
-        <PostBody
-          :post="post"
-          reading-tools
-        />
+        <PostBody :post="post" reading-tools />
 
-        <p v-if="statusError"
-          ><button
-            :disabled="statusLoading"
-            @click="loadStatus(post.id, detailSequence)"
-            >互动状态加载失败，点击重试</button
-          ></p
-        >
-        <div
-          class="comments-section"
-          :aria-busy="commentsLoading"
-        >
+        <p v-if="statusError" class="interaction-error">
+          <button :disabled="statusLoading" @click="loadStatus(post.id, detailSequence)">
+            互动状态加载失败，点击重试
+          </button>
+        </p>
+        <div class="comments-section" :aria-busy="commentsLoading">
+          <h2>评论</h2>
           <p v-if="commentsLoading">评论加载中…</p>
-          <p v-if="commentsError"
-            >{{ commentsError }} <button @click="loadComments()">重试</button></p
-          >
-          <div
-            v-if="!commentsLoading && !commentsError && !comments.length"
-            class="comments-empty"
-            >暂无评论，来说两句吧</div
-          >
+          <p v-if="commentsError">{{ commentsError }} <button @click="loadComments()">重试</button></p>
+          <div v-if="!commentsLoading && !commentsError && !comments.length" class="comments-empty">暂无评论</div>
           <TransitionGroup
             tag="div"
             class="comment-list"
@@ -667,36 +624,29 @@ async function submitReport() {
               @delete="deleteComment"
             />
           </TransitionGroup>
-          <AppPagination
-            :page="commentPage"
-            :page-count="commentPageCount"
-            @change="changeCommentPage"
-          />
+          <AppPagination :page="commentPage" :page-count="commentPageCount" @change="changeCommentPage" />
         </div>
-      </div>
+      </article>
     </div>
 
     <!-- 底部操作栏 -->
-    <div class="bottombar">
+    <div class="article-actions">
       <div class="comment-input-wrap">
         <input
           v-model="commentText"
           maxlength="2000"
+          aria-label="评论内容"
           :disabled="busy.comment"
-          placeholder="说点什么..."
+          placeholder="写评论"
           @keyup.enter="submitComment"
         />
-        <button
-          class="send-btn"
-          :disabled="busy.comment"
-          @click="submitComment"
-          >发送</button
-        >
+        <button class="send-btn" :disabled="busy.comment" @click="submitComment">发送</button>
       </div>
       <div class="actions">
         <button
           aria-label="点赞"
           :disabled="busy.like || !statusReady"
+          :aria-pressed="liked"
           class="action-item"
           :class="{ active: liked }"
           @click="toggleLike"
@@ -715,14 +665,12 @@ async function submitReport() {
               d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"
             />
           </svg>
-          <MotionCount
-            class="action-num"
-            :value="post.like_count"
-          />
+          <MotionCount class="action-num" :value="post.like_count" />
         </button>
         <button
           aria-label="收藏"
           :disabled="busy.favorite || !statusReady"
+          :aria-pressed="favorited"
           class="action-item"
           :class="{ active: favorited }"
           @click="toggleFav"
@@ -739,16 +687,9 @@ async function submitReport() {
           >
             <path d="M6 3h12v18l-6-4-6 4V3Z" />
           </svg>
-          <MotionCount
-            class="action-num"
-            :value="post.favorite_count || 0"
-          />
+          <MotionCount class="action-num" :value="post.favorite_count || 0" />
         </button>
-        <button
-          aria-label="查看评论"
-          class="action-item"
-          @click="focusComments"
-        >
+        <button aria-label="查看评论" class="action-item" @click="focusComments">
           <svg
             class="interaction-icon"
             viewBox="0 0 24 24"
@@ -759,109 +700,74 @@ async function submitReport() {
           >
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10Z" />
           </svg>
-          <MotionCount
-            class="action-num"
-            :value="post.comment_count"
-          />
+          <MotionCount class="action-num" :value="post.comment_count" />
         </button>
       </div>
     </div>
   </div>
 
-  <div
-    v-else-if="loadError"
-    style="
-      min-height: 60vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      color: var(--text-muted);
-    "
-  >
-    <div style="font-size: 3rem; opacity: 0.2">🗡️</div>
-    <div>{{ loadError }}</div>
-    <button @click="loadDetail">重新加载</button>
-    <button
-      style="
-        padding: 8px 24px;
-        background: var(--amber);
-        border: none;
-        border-radius: 20px;
-        color: var(--on-amber);
-        cursor: pointer;
-        font-weight: 600;
-        font-size: 0.85rem;
-        font-family: inherit;
-      "
-      @click="router.push('/')"
-    >
-      返回首页
-    </button>
+  <div v-else-if="loadError" class="detail-state">
+    <p>{{ loadError }}</p>
+    <div class="detail-state-actions">
+      <button type="button" @click="loadDetail">重新加载</button>
+      <RouterLink to="/">返回首页</RouterLink>
+    </div>
   </div>
-  <div
-    v-else
-    role="status"
-    style="padding: 60px; text-align: center"
-    >文章加载中…</div
-  >
+  <div v-else role="status" class="detail-state">文章加载中…</div>
 </template>
 
 <style scoped>
 .detail-page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  --article-width: 720px;
+  --action-height: 60px;
+  min-height: calc(100vh - var(--sub-topbar-height));
   background: var(--bg-deep);
 }
-@media (min-width: 768px) {
-  /* 桌面端氛围背景：篝火光晕渐变（原为外链 Unsplash 图片，国内加载不稳定/失败，
-     改为纯 CSS 多层 radial-gradient，颜色走设计变量、双主题自动适配，零网络依赖） */
-  .detail-page {
-    background:
-      radial-gradient(ellipse 70% 55% at 50% 0%, var(--amber-glow), transparent 70%),
-      radial-gradient(ellipse 90% 65% at 50% 115%, var(--amber-glow), transparent 75%),
-      var(--bg-deep);
-  }
+.content-wrapper {
+  padding: 24px 16px calc(var(--action-height) + 24px + env(safe-area-inset-bottom));
 }
-.tag {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 0.65rem;
-  font-weight: 600;
+.article-column {
+  position: relative;
+  max-width: var(--article-width);
+  margin: 0 auto;
 }
-.tag-game {
-  background: var(--amber-glow);
-  color: var(--amber);
-}
-.tag-cat {
-  background: var(--border-subtle);
+.article-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-height: 24px;
+  padding-right: 48px;
   color: var(--text-secondary);
-  margin-left: 6px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.article-category {
+  padding-left: 8px;
+  border-left: 1px solid var(--border-subtle);
+  color: var(--text-muted);
 }
 .title {
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  font-size: clamp(1.5rem, 2.6vw, 2.125rem);
   font-weight: 600;
   color: var(--text-primary);
-  margin: 14px 0 18px;
-  line-height: 1.5;
-  padding-right: 48px;
+  margin: 8px 0 20px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 /* 正文右上角「...」菜单（举报） */
 .post-menu {
   position: absolute;
-  top: 4px;
-  right: 8px;
+  top: -8px;
+  right: 0;
   z-index: 20;
 }
 .more-btn {
-  padding: 4px 6px;
-  background: none;
-  border: none;
+  width: 44px;
+  height: 40px;
   color: var(--text-muted);
   cursor: pointer;
   display: flex;
@@ -881,14 +787,13 @@ async function submitReport() {
 }
 .more-dropdown {
   position: absolute;
-  top: 40px;
+  top: 44px;
   right: 0;
   min-width: 150px; /* 菜单态窄版（分享/举报两行）；举报面板态加 .wide 恢复 240px */
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  padding: 6px;
+  padding: 8px;
   z-index: 30;
 }
 .more-dropdown.wide {
@@ -901,12 +806,13 @@ async function submitReport() {
   border: 0;
   background: none;
   font-family: inherit;
-  padding: 9px 12px;
+  padding: 8px 12px;
+  min-height: 40px;
   border-radius: var(--radius-sm);
   font-size: 0.82rem;
-  color: var(--red);
+  color: var(--text-primary);
   cursor: pointer;
-  transition: background var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 .more-item:hover {
   background: var(--bg-hover);
@@ -920,18 +826,27 @@ async function submitReport() {
 .report-types {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 2px;
+  gap: 4px;
 }
 .report-type {
-  padding: 5px 12px;
-  border-radius: 14px;
-  font-size: 0.76rem;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
   cursor: pointer;
-  background: var(--bg-hover);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  transition: all var(--transition-fast);
+}
+.report-choice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.report-type:has(.report-choice:focus-visible) {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
 }
 .report-type:hover {
   color: var(--text-primary);
@@ -965,14 +880,14 @@ async function submitReport() {
 }
 .more-action-btn {
   flex: 1;
-  padding: 7px 0;
+  min-height: 36px;
+  padding: 4px 8px;
   border-radius: var(--radius-sm);
   background: var(--bg-hover);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   font-size: 0.78rem;
   cursor: pointer;
-  transition: all var(--transition-fast);
   font-family: inherit;
 }
 .more-action-btn:hover {
@@ -991,13 +906,13 @@ async function submitReport() {
 .author-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 24px;
 }
 .author-link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   text-decoration: none;
@@ -1007,18 +922,18 @@ async function submitReport() {
   color: var(--amber);
 }
 .author-avatar {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  background: linear-gradient(135deg, var(--amber-dim), var(--amber));
+  background: var(--bg-hover);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 0.85rem;
-  color: var(--bg-deep);
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
 }
 .author-avatar img {
   width: 100%;
@@ -1027,195 +942,123 @@ async function submitReport() {
   display: block;
 }
 .author-info {
-  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
   min-width: 0;
 }
 .author-name {
-  font-size: 0.85rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-primary);
 }
-.meta {
+.article-meta {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 0 12px;
   color: var(--text-muted);
-  font-size: 0.72rem;
-  margin-top: 2px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
 .follow-btn {
-  padding: 5px 16px;
-  border-radius: 20px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  background: var(--amber);
-  color: var(--on-amber);
-  border: none;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
   cursor: pointer;
   flex-shrink: 0;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
   font-family: inherit;
 }
-.follow-btn:hover {
-  background: var(--amber-dim);
+.follow-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
 }
 .follow-btn.followed {
-  background: transparent;
   color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
 }
-.follow-btn.followed:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
+.interaction-error {
+  margin: 16px 0;
+}
+.interaction-error button {
+  color: var(--amber);
+  font: inherit;
 }
 
 /* 评论区 */
 .comments-section {
-  margin-top: 24px;
+  margin-top: 32px;
   border-top: 1px solid var(--border-subtle);
-  padding-top: 16px;
+  padding-top: 20px;
+  scroll-margin-top: calc(var(--sub-topbar-height) + 16px);
+}
+.comments-section h2 {
+  font-size: 1rem;
+  margin-bottom: 12px;
 }
 .comments-empty {
   color: var(--text-muted);
-  text-align: center;
-  padding: 30px;
-  font-size: 0.9rem;
+  padding: 8px 0;
+  font-size: 0.875rem;
 }
-.comment-item {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  gap: 10px;
-}
-.comment-avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: linear-gradient(135deg, var(--amber-dim), var(--amber));
-  display: flex;
+.article-actions {
+  position: fixed;
+  z-index: 10;
+  inset-inline: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--bg-deep);
-  text-decoration: none;
-  transition: opacity var(--transition-fast);
-}
-.comment-avatar:hover {
-  opacity: 0.85;
-}
-.comment-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.comment-body {
-  flex: 1;
-  min-width: 0;
-}
-.comment-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.comment-name {
-  font-weight: 600;
-  font-size: 0.82rem;
-  color: var(--text-primary);
-  text-decoration: none;
-  transition: color var(--transition-fast);
-}
-a.comment-name:hover {
-  color: var(--amber);
-}
-.comment-time {
-  font-size: 0.65rem;
-  color: var(--text-muted);
-}
-.comment-content {
-  font-size: 0.8rem;
-  margin-top: 2px;
-  color: var(--text-primary);
-  line-height: 1.6;
-}
-.content-wrapper {
-  flex: 1;
-  padding: 0;
+  gap: 8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-subtle);
 }
 @media (min-width: 768px) {
   .content-wrapper {
-    padding: 24px 0 40px;
+    padding: 32px 24px calc(var(--action-height) + 40px);
   }
-}
-.content-area {
-  position: relative;
-  flex: 1;
-  padding: 16px 16px calc(112px + env(safe-area-inset-bottom));
-  max-width: 100%;
-  margin: 0 auto;
-  background: var(--bg-card); /* 卡片背景延伸到底栏上方：底部让位内移，文档流末端无页面留白 */
-}
-@media (min-width: 768px) {
-  .content-area {
-    max-width: 720px;
-    margin: 0 auto;
-    width: 100%;
-    background: var(--bg-card);
-    border-radius: var(--radius-lg);
-    padding: 28px 32px 120px;
-    border: 1px solid var(--border-subtle);
-  }
-}
-/* 底栏：手机端贴底通栏（直角、分割线）；PC 端悬浮圆角矩形，与正文列等宽居中 */
-.bottombar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: var(--bg-sidebar);
-  border-top: 1px solid var(--border-subtle);
-  padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 0;
-  z-index: 10;
-}
-@media (min-width: 768px) {
-  .bottombar {
+  .article-actions {
     bottom: 16px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    width: 720px;
-    max-width: calc(100% - 32px);
+    width: min(var(--article-width), calc(100% - 48px));
+    margin-inline: auto;
+    gap: 16px;
+    padding-inline: 16px;
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    padding: 10px 16px;
+    border-radius: var(--radius-md);
   }
-  :root.light-theme .bottombar {
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-  }
+}
+.follow-btn:disabled,
+.article-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 .comment-input-wrap {
-  flex: 7;
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: var(--bg-card);
-  border-radius: 20px;
-  padding: 8px 14px;
+  gap: 4px;
+  background: var(--bg-deep);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  padding-inline: 12px 4px;
   min-width: 0;
 }
 .comment-input-wrap input {
   flex: 1;
+  min-height: 44px;
   background: none;
   border: none;
-  outline: none;
   color: var(--text-primary);
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-family: inherit;
   min-width: 0;
 }
@@ -1223,37 +1066,76 @@ a.comment-name:hover {
   color: var(--text-muted);
 }
 .send-btn {
+  min-width: 44px;
+  min-height: 44px;
   color: var(--amber);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   cursor: pointer;
   flex-shrink: 0;
 }
 .actions {
-  flex: 3;
-  display: flex;
-  justify-content: space-around;
-  flex-shrink: 0;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
 }
 .action-item {
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
   cursor: pointer;
   transition: color var(--transition-fast);
 }
-.action-item:hover {
+.action-item:hover:not(:disabled) {
   color: var(--text-primary);
 }
-.action-item:hover .action-num {
+.action-item.active,
+.action-item:hover:not(:disabled) .action-num {
   color: var(--amber);
 }
+.action-item .interaction-icon {
+  width: 18px;
+  height: 18px;
+}
 .action-num {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
-  margin-top: 1px;
 }
 .action-item.active .action-num {
   color: var(--amber);
+}
+.detail-state {
+  min-height: 60vh;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.detail-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.detail-state-actions > * {
+  padding: 8px 12px;
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+@media (max-width: 767px) {
+  .more-btn,
+  .follow-btn {
+    min-height: 44px;
+  }
+  .author-name {
+    flex-basis: 100%;
+  }
 }
 </style>

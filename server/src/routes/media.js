@@ -10,12 +10,32 @@ const checkLimit = require('../utils/rateLimit')({
   max: 30,
   keyGenerator: (req) => String(req.user.id),
 })
+const imageUploadLimit = require('../utils/rateLimit')({
+  max: 30,
+  keyGenerator: (req) => String(req.user.id),
+  message: '图片上传过于频繁，请稍后再试',
+})
+const videoStatusLimit = require('../utils/rateLimit')({
+  max: 60,
+  keyGenerator: (req) => String(req.user.id),
+})
+const videoChunkLimit = require('../utils/rateLimit')({
+  max: 180,
+  keyGenerator: (req) => String(req.user.id),
+  message: '视频分片上传过于频繁，请稍后再试',
+})
+const videoMergeLimit = require('../utils/rateLimit')({
+  max: 15,
+  keyGenerator: (req) => String(req.user.id),
+  message: '视频合并请求过于频繁，请稍后再试',
+})
 
 // 图片上传（★已声明，auth+creator/admin，≤5MB 由 upload.js 限制）
 router.post(
   '/upload/image',
   auth,
   authorize('creator', 'admin'),
+  imageUploadLimit,
   uploadImage.single('image'),
   ah(mediaController.uploadImage),
 )
@@ -25,12 +45,14 @@ router.post(
   '/upload/video/status',
   auth,
   authorize('creator', 'admin'),
+  videoStatusLimit,
   ah(mediaController.videoStatus),
 )
 router.post(
   '/upload/video/chunk',
   auth,
   authorize('creator', 'admin'),
+  videoChunkLimit,
   videoChunkUpload.single('chunk'),
   ah(mediaController.videoChunk),
 )
@@ -38,6 +60,7 @@ router.post(
   '/upload/video/merge',
   auth,
   authorize('creator', 'admin'),
+  videoMergeLimit,
   ah(mediaController.videoMerge),
 )
 

@@ -152,13 +152,14 @@ function needsTranscode(metadata, ext) {
   }
   const audio = (metadata.streams || []).find((stream) => stream.codec_type === 'audio')
   const format = String(metadata.format?.format_name || '')
+  const frameRate = parseRate(video.avg_frame_rate) || parseRate(video.r_frame_rate)
   return (
     ext !== '.mp4' ||
     !format.includes('mp4') ||
     video.codec_name !== 'h264' ||
     Number(video.width) > 1920 ||
     Number(video.height) > 1080 ||
-    parseRate(video.avg_frame_rate || video.r_frame_rate) > 30 ||
+    frameRate > 30 ||
     Boolean(audio && audio.codec_name !== 'aac')
   )
 }
@@ -176,6 +177,8 @@ async function transcodeToMp4(inputPath, metadata) {
         inputPath,
         '-c:v',
         'libx264',
+        '-pix_fmt',
+        'yuv420p',
         '-threads',
         '1',
         '-filter_threads',

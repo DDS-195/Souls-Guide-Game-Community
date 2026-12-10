@@ -23,6 +23,8 @@ async function cleanupExpiredAssets({ limit = 100, assetIds = null } = {}) {
       `SELECT a.id, a.url, a.hash, a.owner_id FROM upload_assets a
        WHERE ${where} AND NOT EXISTS (SELECT 1 FROM post_assets pa WHERE pa.asset_id=a.id)
        AND NOT EXISTS (SELECT 1 FROM post_revision_assets ra WHERE ra.asset_id=a.id)
+       AND NOT EXISTS (SELECT 1 FROM users u WHERE u.avatar COLLATE utf8mb4_bin = a.url COLLATE utf8mb4_bin)
+       AND NOT EXISTS (SELECT 1 FROM games g WHERE g.cover COLLATE utf8mb4_bin = a.url COLLATE utf8mb4_bin)
        ORDER BY a.id LIMIT ? FOR UPDATE`,
       params,
     )
@@ -54,50 +56,91 @@ async function cleanupExpiredAssets({ limit = 100, assetIds = null } = {}) {
   return candidates.length
 }
 
-async function cleanupUserAssets() {
-  const [rows] = await pool.execute(
-    'SELECT url FROM user_asset_cleanup ORDER BY queued_at LIMIT 100',
-  )
+const CLEANUP_QUEUES = new Set(['user_asset_cleanup', 'game_cover_cleanup'])
+
+async function drainCleanupQueue(table, label) {
+  if (!CLEANUP_QUEUES.has(table)) {
+    throw new Error(`Unsupported cleanup queue: ${table}`)
+  }
+  const [rows] = await pool.execute(`SELECT url FROM ${table} ORDER BY queued_at LIMIT 100`)
   for (const { url } of rows) {
     try {
-      if (await mediaService.unlinkUploads(url)) {
-        await pool.execute('DELETE FROM user_asset_cleanup WHERE url=?', [url])
+      const removed = await mediaService.unlinkUploads(url)
+      if (removed === true || removed === undefined || (await mediaService.hasActiveReference(url))) {
+        // 已删除、非法路径或仍有活跃引用（含临时 TTL 内的 upload_assets，由 cleanupExpiredAssets 接管）
+        // 均出队，避免滞留队列头部造成队头阻塞。
+        await pool.execute(`DELETE FROM ${table} WHERE url=?`, [url])
+      } else {
+        // 未被引用但 I/O 临时失败：保留记录并后移 queued_at，避免阻塞后续资产回收。
+        await pool.execute(`UPDATE ${table} SET queued_at=NOW() WHERE url=?`, [url])
       }
     } catch (e) {
-      console.error('[cleanup] 用户资产清理稍后重试:', e.message)
+      console.error(`[cleanup] ${label}清理稍后重试:`, e.message)
     }
   }
-}
-function startCleanupJobs() {
-  const intervalMs = Math.max(60_000, Number(process.env.CLEANUP_INTERVAL_MS) || 60 * 60 * 1000)
-  let running = false
-  const run = async () => {
-    if (running) {
-      return
-    }
-    running = true
-    try {
-      await cleanupExpiredAssets()
-      await cleanupUserAssets()
-      const [covers] = await pool.execute(
-        'SELECT url FROM game_cover_cleanup ORDER BY queued_at LIMIT 100',
-      )
-      for (const cover of covers) {
-        if (await mediaService.unlinkUploads(cover.url)) {
-          await pool.execute('DELETE FROM game_cover_cleanup WHERE url=?', [cover.url])
-        }
-      }
-      await videoService.cleanupStaleTmp()
-      await require('./analyticsMaintenance').cleanupTransientAnalytics()
-      await require('../middlewares/responsiveImage').cleanup()
-    } catch (err) {
-      console.error('[cleanup] 清理任务失败:', err.message)
-    } finally {
-      running = false
-    }
-  }
-  setTimeout(run, Math.min(intervalMs, 5 * 60 * 1000)).unref()
-  setInterval(run, intervalMs).unref()
 }
 
-module.exports = { cleanupExpiredAssets, cleanupUserAssets, startCleanupJobs }
+async function cleanupUserAssets() {
+  return drainCleanupQueue('user_asset_cleanup', '用户资产')
+}
+
+async function cleanupGameCovers() {
+  return drainCleanupQueue('game_cover_cleanup', '游戏封面')
+}
+
+let initialTimer = null
+let recurringTimer = null
+let activeRun = null
+
+function startCleanupJobs() {
+  if (initialTimer || recurringTimer) {
+    return
+  }
+  const intervalMs = Math.max(60_000, Number(process.env.CLEANUP_INTERVAL_MS) || 60 * 60 * 1000)
+  const run = () => {
+    if (activeRun) {
+      return activeRun
+    }
+    activeRun = (async () => {
+      try {
+        await cleanupExpiredAssets()
+        await cleanupUserAssets()
+        await cleanupGameCovers()
+        await videoService.cleanupStaleTmp()
+        await require('./analyticsMaintenance').cleanupTransientAnalytics()
+        await require('../middlewares/responsiveImage').cleanup()
+      } catch (err) {
+        console.error('[cleanup] 清理任务失败:', err.message)
+      } finally {
+        activeRun = null
+      }
+    })()
+    return activeRun
+  }
+  initialTimer = setTimeout(run, Math.min(intervalMs, 5 * 60 * 1000))
+  initialTimer.unref()
+  recurringTimer = setInterval(run, intervalMs)
+  recurringTimer.unref()
+}
+
+async function stopCleanupJobs() {
+  if (initialTimer) {
+    clearTimeout(initialTimer)
+    initialTimer = null
+  }
+  if (recurringTimer) {
+    clearInterval(recurringTimer)
+    recurringTimer = null
+  }
+  if (activeRun) {
+    await activeRun.catch(() => {})
+  }
+}
+
+module.exports = {
+  cleanupExpiredAssets,
+  cleanupUserAssets,
+  cleanupGameCovers,
+  startCleanupJobs,
+  stopCleanupJobs,
+}

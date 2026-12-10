@@ -4,11 +4,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { gameApi, postApi } from '../api'
 import PostCard from '../components/PostCard.vue'
 import PostCardSkeleton from '../components/PostCardSkeleton.vue'
-import {
-  captureResultLayout,
-  playResultTransition,
-  type ResultSnapshot,
-} from '../utils/resultMotion'
+import { captureResultLayout, playResultTransition, type ResultSnapshot } from '../utils/resultMotion'
 import AppPagination from '../components/AppPagination.vue'
 import { useLatestRequest } from '../composables/useLatestRequest'
 import { homeScroll, rememberHomeScroll } from '../composables/homeScroll'
@@ -17,16 +13,13 @@ import { homeLayout } from '../utils/homeLayout'
 import { CATEGORIES } from '../utils/guide'
 import { useSelectionIndicator } from '../composables/useSelectionIndicator'
 import { useHorizontalDrag } from '../composables/useHorizontalDrag'
-import BrandMark from '../components/BrandMark.vue'
 
 // 容器宽度决定整行卡片与分页容量；视口和容器变化统一合并到下一帧测量。
 const viewportWidth = ref(window.innerWidth)
 const clientWidth = ref(document.documentElement.clientWidth)
 const feedContainer = ref<HTMLElement | null>(null)
 const measuredWidth = ref<number>()
-const imageLayout = computed(() =>
-  homeLayout(viewportWidth.value, clientWidth.value, measuredWidth.value),
-)
+const imageLayout = computed(() => homeLayout(viewportWidth.value, clientWidth.value, measuredWidth.value))
 let resizeFrame = 0
 let layoutObserver: ResizeObserver | undefined
 function updateLayout() {
@@ -62,9 +55,7 @@ onUnmounted(() => {
 const route = useRoute()
 const router = useRouter()
 const scalar = (v: unknown) => (typeof v === 'string' ? v : '')
-const activeGame = computed(() =>
-  /^[1-9]\d*$/.test(scalar(route.query.game)) ? String(route.query.game) : 'all',
-)
+const activeGame = computed(() => (/^[1-9]\d*$/.test(scalar(route.query.game)) ? String(route.query.game) : 'all'))
 const activeSort = computed(() => (route.query.sort === 'hot' ? 'hot' : 'latest'))
 const appliedKeyword = computed(() => scalar(route.query.q).trim().slice(0, 200))
 const activeCategory = computed(() =>
@@ -95,9 +86,7 @@ const total = ref(0)
 const selectedGameName = computed(
   () => games.value.find((game) => String(game.id) === activeGame.value)?.name || '全部游戏',
 )
-const hasFilters = computed(
-  () => !!appliedKeyword.value || !!activeCategory.value || activeGame.value !== 'all',
-)
+const hasFilters = computed(() => !!appliedKeyword.value || !!activeCategory.value || activeGame.value !== 'all')
 const pageSize = computed(() => imageLayout.value.pageSize)
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
 // 改变每页容量时保留当前可见文章的位置，避免 resize 后跳到另一段内容。
@@ -108,8 +97,7 @@ let displayedPage = 1
 let displayedPageSize = pageSize.value
 function captureResizeAnchor(): ResizeAnchor | undefined {
   const elements = results.value?.querySelectorAll<HTMLElement>('[data-post-id]')
-  const element =
-    elements && Array.from(elements).find((card) => card.getBoundingClientRect().bottom > 0)
+  const element = elements && Array.from(elements).find((card) => card.getBoundingClientRect().bottom > 0)
   const index = posts.value.findIndex((post) => String(post.id) === element?.dataset.postId)
   if (!element || index < 0) {
     return
@@ -227,9 +215,7 @@ async function fetchPosts() {
       await nextTick()
       if (isLatest(seq)) {
         if (resizeAnchor) {
-          const element = results.value?.querySelector<HTMLElement>(
-            `[data-post-id="${resizeAnchor.id}"]`,
-          )
+          const element = results.value?.querySelector<HTMLElement>(`[data-post-id="${resizeAnchor.id}"]`)
           if (element && committed) {
             window.scrollTo({
               left: 0,
@@ -295,7 +281,6 @@ function parsePost(p: Post) {
     time: Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('zh-CN'),
     author: p.nickname || p.username || '匿名',
     user_id: p.user_id,
-    icon: '🗡️',
     cover: p.cover || '',
     avatar: p.avatar || '',
     has_video: p.has_video === true,
@@ -310,35 +295,12 @@ function parsePost(p: Post) {
     :class="{ 'home-page--narrow': imageLayout.stackToolbar }"
     :style="{ '--home-columns': imageLayout.columns, '--home-gap': `${imageLayout.gap}px` }"
   >
-    <header class="journal-masthead">
-      <div class="journal-intro">
-        <p class="journal-kicker"
-          ><span
-            class="journal-spark"
-            aria-hidden="true" />SOULS &amp; SOULSLIKES<span
-            class="kicker-rule"
-            aria-hidden="true"
-        /></p>
-        <h1>每一次试错，<span>都为后来者点亮一段路。</span></h1>
-        <p class="journal-description">探索、战斗与配装。写下走过的险路，找到同行的玩家。</p>
-      </div>
-      <div
-        class="journal-seal"
-        aria-hidden="true"
-        ><BrandMark /><span>LEAVE A LIGHT</span></div
-      >
+    <header class="feed-heading">
+      <h1>{{ activeGame === 'all' ? '全部攻略' : selectedGameName }}</h1>
+      <span class="feed-count">{{ loading || error ? '—' : `${total} 篇` }}</span>
+      <button v-if="hasFilters" class="clear-filters" type="button" @click="clearFilters">清除筛选</button>
     </header>
-    <section
-      class="discovery-panel"
-      aria-label="查找攻略"
-    >
-      <div class="discovery-label"
-        ><span>选择你的世界</span
-        ><span class="discovery-hint"
-          >{{ games.length ? `${games.length} 个游戏世界` : '探索更多游戏'
-          }}<span aria-hidden="true"> ↔</span></span
-        ></div
-      >
+    <section class="discovery-panel" aria-label="查找攻略">
       <div class="game-tabs-wrapper">
         <div
           ref="gameTabs"
@@ -382,46 +344,21 @@ function parsePost(p: Post) {
         </div>
       </div>
 
-      <p
-        v-if="gameError"
-        class="game-error"
-        >{{ gameError }} <button @click="loadGames">重试</button></p
-      >
-      <form
-        class="search-row"
-        @submit.prevent="handleSearch"
-      >
+      <p v-if="gameError" class="game-error">{{ gameError }} <button @click="loadGames">重试</button></p>
+      <form class="search-row" @submit.prevent="handleSearch">
         <div class="search-input-wrap">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <circle
-              cx="11"
-              cy="11"
-              r="8"
-            />
-            <line
-              x1="21"
-              y1="21"
-              x2="16.65"
-              y2="16.65"
-            />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
           <input
             v-model="keyword"
             type="search"
             maxlength="200"
             aria-label="搜索攻略标题或标签"
-            placeholder="寻找一位 Boss、一套配装，或一条捷径"
+            placeholder="搜索攻略标题或标签"
           />
-          <button
-            class="search-submit"
-            type="submit"
-            >搜索<span aria-hidden="true"> ↗</span></button
-          >
+          <button class="search-submit" type="submit">搜索</button>
         </div>
         <select
           class="category-filter"
@@ -434,13 +371,8 @@ function parsePost(p: Post) {
             })
           "
         >
-          <option value="">全部分类</option
-          ><option
-            v-for="c in CATEGORIES"
-            :key="c"
-            :value="c"
-            >{{ c }}</option
-          >
+          <option value="">全部分类</option>
+          <option v-for="c in CATEGORIES" :key="c" :value="c">{{ c }}</option>
         </select>
         <div
           ref="sortTabs"
@@ -466,63 +398,26 @@ function parsePost(p: Post) {
             :class="{ active: activeSort === sort.key }"
             :aria-pressed="activeSort === sort.key"
             @click="chooseSort(sort.key)"
-            >{{ sort.label }}</button
           >
+            {{ sort.label }}
+          </button>
         </div>
       </form>
     </section>
-
-    <div class="feed-heading">
-      <div class="feed-heading-title"
-        ><span
-          class="feed-index"
-          aria-hidden="true"
-          >01 /</span
-        ><h2>{{ activeGame === 'all' ? '玩家手记' : selectedGameName }}</h2
-        ><span class="feed-count">{{ loading || error ? '—' : `${total} 篇` }}</span></div
-      >
-      <button
-        v-if="hasFilters"
-        class="clear-filters"
-        @click="clearFilters"
-        >清除筛选 <span aria-hidden="true">×</span></button
-      >
-      <span
-        v-else
-        class="feed-caption"
-        >{{ activeSort === 'hot' ? '最多浏览' : '最新记录'
-        }}<span aria-hidden="true"> ↓</span></span
-      >
-    </div>
 
     <p
       class="loading-status"
       :class="{ 'loading-status--hidden': !appliedKeyword || !!error }"
       role="status"
       aria-live="polite"
-      >{{
-        loadingMessage || (!error && appliedKeyword ? `“${appliedKeyword}” · ${total} 篇文章` : '')
-      }}</p
     >
-    <div
-      class="results-shell"
-      :aria-busy="loading"
-    >
-      <div
-        v-if="loading && !posts.length"
-        class="article-feed"
-        aria-hidden="true"
-      >
-        <PostCardSkeleton
-          v-for="n in imageLayout.columns * 2"
-          :key="n"
-        />
+      {{ loadingMessage || (!error && appliedKeyword ? `搜索结果：${appliedKeyword}` : '') }}
+    </p>
+    <div class="results-shell" :aria-busy="loading">
+      <div v-if="loading && !posts.length" class="article-feed" aria-hidden="true">
+        <PostCardSkeleton v-for="n in imageLayout.columns * 2" :key="n" />
       </div>
-      <div
-        v-else-if="error"
-        class="feed-error"
-        role="alert"
-      >
+      <div v-else-if="error" class="feed-error" role="alert">
         <div style="color: var(--text-muted); margin-bottom: 12px">{{ error }}</div>
         <button
           style="
@@ -540,33 +435,21 @@ function parsePost(p: Post) {
           重新加载
         </button>
       </div>
-      <div
-        v-else
-        ref="results"
-        :inert="loading || undefined"
-        :class="{ 'results-stale': loading }"
-      >
-        <div
-          v-if="!posts.length"
-          class="empty-state"
-          role="status"
-        >
-          <h3>暂无匹配文章</h3>
-          <p>{{
-            appliedKeyword || activeCategory || activeGame !== 'all'
-              ? '试试其他关键词、游戏或攻略分类'
-              : '新的攻略发布后会显示在这里'
-          }}</p>
-          <button
-            v-if="appliedKeyword || activeCategory || activeGame !== 'all'"
-            @click="clearFilters"
-            >清除筛选</button
-          >
+      <div v-else ref="results" :inert="loading || undefined" :class="{ 'results-stale': loading }">
+        <div v-if="!posts.length" class="empty-state" role="status">
+          <h2>暂无匹配文章</h2>
+          <p>
+            {{
+              appliedKeyword || activeCategory || activeGame !== 'all'
+                ? '试试其他关键词、游戏或攻略分类'
+                : '新的攻略发布后会显示在这里'
+            }}
+          </p>
+          <button v-if="appliedKeyword || activeCategory || activeGame !== 'all'" @click="clearFilters">
+            清除筛选
+          </button>
         </div>
-        <div
-          v-else
-          class="article-feed"
-        >
+        <div v-else class="article-feed">
           <PostCard
             v-for="(p, index) in cards"
             :key="p.id"
@@ -578,12 +461,7 @@ function parsePost(p: Post) {
             compact
           />
         </div>
-        <AppPagination
-          v-if="total > 0"
-          :page="page"
-          :page-count="pageCount"
-          @change="goPage"
-        />
+        <AppPagination v-if="total > 0" :page="page" :page-count="pageCount" @change="goPage" />
       </div>
     </div>
   </div>
@@ -593,194 +471,50 @@ function parsePost(p: Post) {
 .home-page {
   min-width: 0;
 }
-.journal-masthead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 0 0 14px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.journal-intro {
-  min-width: 0;
-}
-.journal-kicker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--amber);
-  font-size: 0.61rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  margin-bottom: 6px;
-}
-.journal-spark {
-  width: 6px;
-  height: 6px;
-  background: currentColor;
-  rotate: 45deg;
-}
-.kicker-rule {
-  width: 42px;
-  height: 1px;
-  background: var(--border-hover);
-}
-.journal-masthead h1 {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(1.35rem, 1.8vw, 1.9rem);
-  line-height: 1.45;
-  letter-spacing: 0.015em;
-  text-wrap: balance;
-}
-.journal-description {
-  margin-top: 6px;
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-.journal-seal {
-  position: relative;
-  flex: none;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  width: 72px;
-  height: 72px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 50%;
-  margin: 0 12px;
-  color: var(--amber);
-}
-.journal-seal::before {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border: 1px dashed var(--border-hover);
-  border-radius: 50%;
-  opacity: 0.5;
-}
-.journal-seal::after {
-  content: '';
-  position: absolute;
-  left: -12px;
-  right: -12px;
-  top: 50%;
-  height: 1px;
-  background: var(--border-subtle);
-  z-index: -1;
-}
-.journal-seal :deep(.brand-mark) {
-  width: 22px;
-  height: 27px;
-}
-.journal-seal > span {
-  margin-top: 5px;
-  font-size: 0.41rem;
-  letter-spacing: 0.12em;
-}
-.discovery-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  font-size: 0.71rem;
-  font-weight: 600;
-}
-.discovery-hint {
-  font-size: 0.66rem;
-  color: var(--text-muted);
-  font-weight: 400;
-  white-space: nowrap;
-}
-.discovery-hint > span {
-  margin-left: 7px;
-  color: var(--amber);
-}
 .feed-heading {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0 10px;
-  border-top: 1px solid var(--border-subtle);
-}
-.feed-heading-title {
-  display: flex;
   align-items: baseline;
-  gap: 11px;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.feed-heading h1 {
   min-width: 0;
-}
-.feed-index {
-  color: var(--amber);
-  font-size: 0.64rem;
-  letter-spacing: 0.03em;
-  flex: none;
-}
-.feed-heading h2 {
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2vw, 1.875rem);
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .feed-count {
-  color: var(--text-muted);
-  font-size: 0.69rem;
   flex: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
-.feed-caption {
-  font-size: 0.69rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
 .clear-filters {
+  align-self: center;
+  min-height: 36px;
+  margin-left: auto;
   color: var(--text-secondary);
-  padding: 6px 0 6px 8px;
   font: inherit;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 .clear-filters:hover {
   color: var(--amber);
 }
-.clear-filters > span {
-  font-size: 1rem;
-  padding-left: 5px;
-}
-.feed-error {
-  text-align: center;
-  padding: 48px 16px;
-}
-.category-filter {
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 9px 12px;
-  font: inherit;
-  font-size: 0.8rem;
-  min-width: 0;
+.discovery-panel {
+  margin-bottom: 20px;
 }
 .game-tabs-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin-bottom: 14px;
-  position: relative;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 .game-tabs {
   position: relative;
-  flex: 1;
-  min-width: 0;
   display: flex;
-  gap: 7px;
+  gap: 8px;
   overflow-x: auto;
-  padding: 4px 0;
-  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   user-select: none;
   cursor: grab;
@@ -789,121 +523,78 @@ function parsePost(p: Post) {
 .game-tabs::-webkit-scrollbar {
   display: none;
 }
-.game-tabs .game-tab {
-  cursor: grab;
-}
 .game-tabs.is-dragging,
 .game-tabs.is-dragging .game-tab {
   cursor: grabbing;
 }
-.game-tab:focus-visible {
-  outline: 2px solid var(--amber);
-  outline-offset: -2px;
-}
 .game-tab {
   position: relative;
-  flex-shrink: 0;
-  min-height: 42px;
-  padding: 9px 16px;
-  border-radius: 7px;
-  font-size: 0.75rem;
-  font-weight: 500;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
   color: var(--text-secondary);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  cursor: pointer;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease;
+  font: inherit;
+  font-size: 0.8125rem;
   white-space: nowrap;
+  cursor: grab;
+  transition: color var(--transition-fast);
 }
 .game-tab:hover {
-  border-color: var(--text-muted);
   color: var(--text-primary);
 }
 .game-tab.active {
-  background: var(--amber);
-  color: var(--on-amber);
-  border-color: var(--amber);
-  font-weight: 500;
-}
-.game-tabs.has-indicator .game-tab.active {
-  background: transparent;
-  border-color: transparent;
-}
-.game-tabs .selection-indicator {
-  z-index: 1;
-  border-radius: 7px;
-}
-.game-tab > span {
-  position: relative;
-  z-index: 2;
-}
-.sort-tabs {
-  position: relative;
-  display: flex;
-  flex-shrink: 0;
-  padding: 3px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 20px;
-  background: var(--bg-card);
-}
-.sort-tabs button {
-  position: relative;
-  z-index: 1;
-  padding: 7px 11px;
-  border: 0;
-  border-radius: 16px;
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.78rem;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 180ms ease;
-}
-.sort-tabs button.active {
-  background: var(--amber-glow);
   color: var(--amber);
 }
-.sort-tabs.has-indicator button.active {
+.game-tab:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--radius-sm);
+}
+.game-tabs .selection-indicator {
   background: transparent;
 }
-.sort-tabs .selection-indicator {
-  background: var(--amber-glow);
-  border-radius: 16px;
+.game-tabs .selection-indicator::after,
+.game-tabs:not(.has-indicator) .game-tab.active::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 0;
+  height: 2px;
+  background: var(--amber);
 }
 .search-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: stretch;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  gap: 8px;
+}
+.search-input-wrap,
+.category-filter,
+.sort-tabs {
+  min-height: 44px;
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
 }
 .search-input-wrap {
-  flex: 1 1 220px;
-  max-width: 500px;
   display: flex;
   align-items: center;
+  flex: 1 1 220px;
   gap: 8px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 9px 18px;
-  transition: border-color 150ms;
+  padding: 0 12px;
 }
 .search-input-wrap:focus-within {
   border-color: var(--amber);
 }
 .search-input-wrap input {
   flex: 1;
-  background: none;
-  border: none;
-  outline: none;
+  min-width: 0;
+  align-self: stretch;
+  background: transparent;
+  border: 0;
+  outline: 0;
   color: var(--text-primary);
-  font-size: 0.78rem;
-  font-family: inherit;
+  font: inherit;
+  font-size: 0.875rem;
 }
 .search-input-wrap input::placeholder {
   color: var(--text-muted);
@@ -911,212 +602,91 @@ function parsePost(p: Post) {
 .search-input-wrap svg {
   width: 16px;
   height: 16px;
+  flex: none;
   color: var(--text-muted);
-  flex-shrink: 0;
-}
-.sort-btn {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 9px 16px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  cursor: pointer;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease;
-}
-.sort-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--text-muted);
-}
-.sort-btn.active {
-  color: var(--amber);
-  border-color: var(--amber);
-}
-.sort-btn svg {
-  width: 14px;
-  height: 14px;
-}
-.article-feed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--home-gap);
-}
-@media (min-width: 768px) {
-  .article-feed {
-    display: grid;
-    grid-template-columns: repeat(var(--home-columns), minmax(0, 1fr));
-    gap: var(--home-gap);
-  }
-}
-@media (max-width: 767px) {
-  .journal-masthead {
-    padding: 0 0 10px;
-    margin-bottom: 10px;
-  }
-  .journal-kicker {
-    display: none;
-  }
-  .journal-masthead h1 {
-    font-size: 1.08rem;
-    letter-spacing: 0;
-  }
-  .journal-description {
-    display: none;
-  }
-  .journal-seal {
-    display: none;
-  }
-  .discovery-label {
-    font-size: 0.68rem;
-    margin-bottom: 7px;
-  }
-  .discovery-hint {
-    font-size: 0.61rem;
-  }
-  .feed-heading {
-    padding: 10px 0;
-    gap: 8px;
-  }
-  .feed-heading-title {
-    gap: 7px;
-  }
-  .feed-heading h2 {
-    font-size: 0.91rem;
-  }
-  .feed-index {
-    display: none;
-  }
-  .feed-caption,
-  .feed-count {
-    font-size: 0.64rem;
-  }
-  .game-tabs-wrapper {
-    margin-bottom: 12px;
-  }
-  .search-row {
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .search-input-wrap {
-    flex: 1 1 100%;
-  }
-  .category-filter {
-    flex: 1;
-  }
-  .article-feed {
-    gap: 10px;
-  }
-  .game-tab {
-    padding: 9px 13px;
-    font-size: 0.73rem;
-  }
-  .search-input-wrap {
-    max-width: none;
-  }
-}
-
-.search-input-wrap,
-.search-input-wrap input {
-  min-width: 0;
-}
-.search-input-wrap {
-  max-width: none;
-  min-height: 46px;
-  padding: 0 12px;
-}
-.search-input-wrap input {
-  min-height: 44px;
-}
-.category-filter {
-  min-height: 44px;
-}
-.sort-tabs {
-  min-height: 46px;
-  padding: 1px;
-  border-radius: 8px;
-}
-.sort-tabs button {
-  min-height: 42px;
-}
-.sort-tabs button,
-.sort-tabs .selection-indicator {
-  border-radius: 6px;
-}
-.search-submit {
-  min-height: 44px;
-  padding: 4px 2px 4px 10px;
-  border-left: 1px solid var(--border-subtle) !important;
-  font-size: 0.75rem !important;
-}
-.search-submit > span {
-  display: inline-block;
-  transition: transform 180ms ease;
-}
-.search-submit:hover > span {
-  transform: translate(2px, -2px);
-}
-.home-page--narrow .search-input-wrap {
-  flex: 1 1 100%;
-}
-.home-page--narrow .category-filter {
-  flex: 1;
 }
 .search-submit,
 .empty-state button,
 .game-error button {
-  border: 0;
-  background: transparent;
   color: var(--amber);
-  cursor: pointer;
   white-space: nowrap;
   font: inherit;
+  font-size: 0.8125rem;
 }
-.result-summary,
-.game-error {
+.search-submit {
+  align-self: stretch;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-subtle);
+}
+.category-filter {
+  padding: 0 12px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+.sort-tabs {
+  position: relative;
+  display: flex;
+  flex: none;
+  padding: 2px;
+  background: transparent;
+}
+.sort-tabs button {
+  position: relative;
+  z-index: 1;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  transition: color var(--transition-fast);
+}
+.sort-tabs button.active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.sort-tabs.has-indicator button.active {
+  background: transparent;
+}
+.sort-tabs .selection-indicator {
+  background: var(--bg-hover);
+  border-radius: 4px;
+}
+.home-page--narrow .search-input-wrap {
+  flex-basis: 100%;
+}
+.home-page--narrow .category-filter {
+  flex: 1;
+}
+.article-feed {
+  display: grid;
+  grid-template-columns: repeat(var(--home-columns), minmax(0, 1fr));
+  gap: var(--home-gap);
+}
+.game-error,
+.loading-status {
+  margin-bottom: 8px;
   color: var(--text-secondary);
-  font-size: 0.8rem;
-  margin-bottom: 16px;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
+.feed-error,
 .empty-state {
-  text-align: center;
   padding: 48px 16px;
+  text-align: center;
   color: var(--text-secondary);
 }
 .empty-state p {
-  margin: 12px 0 20px;
-}
-@media (max-width: 400px) {
-  .search-row {
-    gap: 6px;
-  }
-  .sort-btn {
-    padding: 9px 10px;
-  }
+  margin: 8px 0 16px;
 }
 .results-shell {
   position: relative;
-}
-.loading-status {
-  min-height: 20px;
-  margin: 0 0 8px;
-  color: var(--text-muted);
-  font-size: 0.75rem;
 }
 .loading-status--hidden {
   position: absolute;
   width: 1px;
   height: 1px;
-  min-height: 0;
-  padding: 0;
   margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
@@ -1126,23 +696,32 @@ function parsePost(p: Post) {
   opacity: 0.65;
   pointer-events: none;
 }
+@media (max-width: 767px) {
+  .feed-heading {
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .feed-heading h1 {
+    font-size: 1.25rem;
+  }
+  .clear-filters {
+    min-height: 44px;
+  }
+  .discovery-panel {
+    margin-bottom: 12px;
+  }
+  .game-tabs-wrapper {
+    margin-bottom: 8px;
+  }
+  .game-tab {
+    padding-inline: 8px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .game-tab,
-  .sort-btn {
+  .sort-tabs button {
     transition: none;
-  }
-}
-@media (max-width: 1199px) and (min-width: 768px) {
-  .journal-masthead {
-    gap: 16px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .search-submit > span {
-    transition: none;
-  }
-  .search-submit:hover > span {
-    transform: none;
   }
 }
 </style>

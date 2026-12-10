@@ -17,6 +17,16 @@ onBeforeUnmount(() => {
   alive = false
 })
 
+function switchAccount() {
+  if (loading.value) {
+    return
+  }
+  userStore.logout()
+  pendingSession.value = ''
+  errMsg.value = ''
+  form.value = { username: '', password: '' }
+}
+
 async function handleLogin() {
   if (loading.value || !alive) {
     return
@@ -49,7 +59,11 @@ async function handleLogin() {
     // 登录后回到被守卫拦截前的页面（?redirect=原路径）；仅接受站内相对路径，防开放重定向
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
     const safeRedirect =
-      redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')
+      redirect.startsWith('/') &&
+      !redirect.startsWith('//') &&
+      !redirect.startsWith('/\\') &&
+      !redirect.startsWith('/login') &&
+      !redirect.startsWith('/register')
     router.push(safeRedirect ? redirect : '/')
   } catch (error: unknown) {
     if (!alive) {
@@ -127,6 +141,15 @@ async function handleLogin() {
                 ? '重试加载资料'
                 : '登 录'
           }}
+        </button>
+        <button
+          v-if="pendingSession && pendingSession === userStore.token"
+          type="button"
+          class="auth-secondary-btn"
+          :disabled="loading"
+          @click="switchAccount"
+        >
+          退出并切换账号
         </button>
       </form>
 
@@ -219,6 +242,25 @@ async function handleLogin() {
   background: var(--amber-dim);
 }
 .auth-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.auth-secondary-btn {
+  margin-top: 8px;
+  padding: 10px;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+.auth-secondary-btn:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+.auth-secondary-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

@@ -28,6 +28,8 @@ function fixture(api) {
       (...args) =>
         events.push(args),
     toast: (...args) => messages.push(args),
+    errorMessage: (error, fallback) =>
+      error?.response?.data?.message || (error instanceof Error && error.message) || fallback,
     mediaApi: { removeAsset: async () => {}, ...api },
     SparkMD5: {
       ArrayBuffer: class {
@@ -92,6 +94,17 @@ assert.deepEqual(failed.events, [
   ['busy', false],
 ])
 assert.match(failed.messages[0][0], /first failure/)
+const serverRejected = fixture({
+  videoStatus: async () => ({ data: { uploadedChunks: [] } }),
+  videoChunk: async () => {
+    const err = new Error('Request failed with status code 400')
+    err.response = { data: { message: '视频文件格式不受支持' } }
+    throw err
+  },
+  videoMerge: async () => {},
+})
+await serverRejected.upload(file)
+assert.equal(serverRejected.messages[0][0], '视频上传失败：视频文件格式不受支持')
 const success = fixture({
   videoStatus: async () => ({ data: { uploadedChunks: [] } }),
   videoChunk: async () => {},

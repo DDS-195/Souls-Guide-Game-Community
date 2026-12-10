@@ -65,6 +65,23 @@ const trendRef = ref<HTMLDivElement | null>(null)
 let trendChart: ECharts | null = null
 let resizeObserver: ResizeObserver | null = null
 
+const hasTrendActivity = computed(() => {
+  const period = stats.value?.period
+  return Boolean(
+    period &&
+    (period.pv ||
+      period.uv ||
+      period.likes_added ||
+      period.likes_removed ||
+      period.favorites_added ||
+      period.favorites_removed ||
+      period.comments_added ||
+      period.comments_removed ||
+      period.followers_added ||
+      period.followers_removed),
+  )
+})
+
 const overviewItems = computed(() => {
   if (!stats.value) {
     return []
@@ -304,12 +321,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="stats-page">
+  <div class="stats-page">
     <header class="heading">
-      <div>
-        <h2>数据统计</h2>
-        <p>了解近期表现，找到值得继续创作的内容。</p>
-      </div>
+      <h2>数据统计</h2>
       <div class="toolbar">
         <button
           v-for="days in [7, 30]"
@@ -425,7 +439,7 @@ onBeforeUnmount(() => {
         <article
           v-for="item in overviewItems"
           :key="item.key"
-          class="panel metric"
+          class="metric"
         >
           <h3>{{ item.label }}</h3>
           <strong>{{
@@ -441,7 +455,7 @@ onBeforeUnmount(() => {
           >
         </article>
       </section>
-      <section class="panel section">
+      <section class="panel section trend-section">
         <div class="section-heading">
           <h3>数据趋势</h3>
           <select
@@ -466,13 +480,15 @@ onBeforeUnmount(() => {
           }}
         </p>
         <div
+          v-if="hasTrendActivity"
           ref="trendRef"
           class="trend"
           role="img"
           :aria-label="`${TREND_METRICS[trendMetric]}每日趋势`"
         ></div>
+        <p v-else class="trend-empty">这个时段暂无可绘制的阅读和互动记录</p>
       </section>
-      <section class="panel section">
+      <section class="section report-section">
         <div class="section-heading">
           <h3>
             文章表现 <small>Top {{ showAllPosts ? 10 : 5 }}</small>
@@ -534,7 +550,7 @@ onBeforeUnmount(() => {
           {{ showAllPosts ? '收起至 Top 5' : '展开 Top 10' }}
         </button>
       </section>
-      <section class="panel secondary">
+      <section class="secondary report-section">
         <h3>累计概况</h3>
         <p class="hint"
           >以下为当前状态，不受所选日期限制；文章及互动按当前发布状态与内容筛选统计。</p
@@ -550,7 +566,7 @@ onBeforeUnmount(() => {
         </div>
       </section>
     </template>
-  </main>
+  </div>
 </template>
 
 <style scoped>
@@ -573,22 +589,18 @@ p {
   margin: 0;
 }
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
 }
 h3 {
   font-size: 0.92rem;
   font-weight: 600;
 }
-.heading p,
 .scope,
 .hint,
 .metric p {
   color: var(--text-muted);
   font-size: 0.76rem;
   line-height: 1.6;
-}
-.heading p {
-  margin-top: 5px;
 }
 .toolbar {
   display: flex;
@@ -660,11 +672,15 @@ a:focus-visible {
 .overview {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  border-block: 1px solid var(--border-subtle);
+  margin-bottom: 24px;
 }
 .metric {
-  padding: 18px;
+  min-width: 0;
+  padding: 16px;
+}
+.metric + .metric {
+  border-left: 1px solid var(--border-subtle);
 }
 .metric h3 {
   color: var(--text-secondary);
@@ -672,8 +688,10 @@ a:focus-visible {
 }
 .metric strong {
   display: block;
-  font-size: 1.8rem;
-  margin: 8px 0 4px;
+  font-size: 1.625rem;
+  margin: 4px 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .positive {
@@ -683,8 +701,12 @@ a:focus-visible {
   color: var(--red, #c44b4b) !important;
 }
 .section {
-  padding: 18px;
-  margin-bottom: 16px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+.report-section {
+  border-top: 1px solid var(--border-subtle);
+  padding-inline: 0;
 }
 .hint {
   margin-top: 10px;
@@ -692,6 +714,11 @@ a:focus-visible {
 .trend {
   height: 260px;
   margin-top: 4px;
+}
+.trend-empty {
+  padding: 24px 0 8px;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
 }
 .state {
   text-align: center;
@@ -763,7 +790,7 @@ td a:hover {
   margin: 14px auto 0;
 }
 .secondary {
-  padding: 15px 18px;
+  padding-block: 16px;
   margin-bottom: 8px;
 }
 .snapshots {
@@ -788,16 +815,21 @@ td a:hover {
   }
   .overview {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+  }
+  .metric:nth-child(odd) {
+    border-left: 0;
+  }
+  .metric:nth-child(n + 3) {
+    border-top: 1px solid var(--border-subtle);
   }
   .metric {
-    padding: 14px 12px;
+    padding: 12px;
   }
   .metric strong {
     font-size: 1.5rem;
   }
-  .section {
-    padding: 14px 12px;
+  .trend-section {
+    padding: 12px;
   }
   .section-heading {
     gap: 8px;

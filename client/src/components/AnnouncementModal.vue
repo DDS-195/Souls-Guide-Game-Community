@@ -3,6 +3,7 @@ import { safeStorage } from '../utils/storage'
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { announcementApi } from '../api'
 import { useUserStore } from '../stores/user'
+import { acquireScrollLock } from '../utils/scrollLock'
 import type { Announcement } from '../types/api'
 
 const STORAGE_KEY = 'dismissedAnnouncementVersions'
@@ -14,16 +15,26 @@ const visible = ref(false)
 const announcement = ref<Announcement | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)
 let refreshTimer: number | undefined
-let loading = false
+let loadSequence = 0
 let previousFocus: HTMLElement | null = null
+let releaseScroll: (() => void) | undefined
+
+function dismissalStorageKey() {
+  const uid = userStore.userInfo?.id
+  if (uid) {
+    return `${STORAGE_KEY}:u:${uid}`
+  }
+  return userStore.token ? `${STORAGE_KEY}:auth` : `${STORAGE_KEY}:guest`
+}
 
 function announcementKey(item: Announcement) {
   return `${item.id}:${item.version}`
 }
 
 function readLocalDismissals() {
+  const key = dismissalStorageKey()
   try {
-    const parsed: unknown = JSON.parse(safeStorage.getItem(STORAGE_KEY) || '[]')
+    const parsed: unknown = JSON.parse(safeStorage.getItem(key) || '[]')
     if (!Array.isArray(parsed)) {
       return []
     }
@@ -31,24 +42,29 @@ function readLocalDismissals() {
       .filter((item): item is string => typeof item === 'string')
       .slice(-MAX_LOCAL_DISMISSALS)
   } catch {
-    safeStorage.removeItem(STORAGE_KEY)
+    safeStorage.removeItem(key)
     return []
   }
 }
 
 function rememberLocalDismissal(key: string) {
+  const storageKey = dismissalStorageKey()
   const next = readLocalDismissals().filter((item) => item !== key)
   next.push(key)
-  safeStorage.setItem(STORAGE_KEY, JSON.stringify(next.slice(-MAX_LOCAL_DISMISSALS)))
+  safeStorage.setItem(storageKey, JSON.stringify(next.slice(-MAX_LOCAL_DISMISSALS)))
 }
 
 async function loadLatest() {
-  if (loading || document.hidden) {
+  if (document.hidden) {
     return
   }
-  loading = true
+  const seq = ++loadSequence
+  const session = userStore.token
   try {
     const response = await announcementApi.getLatest()
+    if (seq !== loadSequence || session !== userStore.token) {
+      return
+    }
     const latest = response.data
     if (!latest) {
       announcement.value = null
@@ -60,8 +76,6 @@ async function loadLatest() {
     visible.value = !dismissedLocally && latest.is_read !== 1
   } catch {
     // 公告不可用不应阻断站点主体功能。
-  } finally {
-    loading = false
   }
 }
 
@@ -93,13 +107,28 @@ function onVisibilityChange() {
   }
 }
 
+watch(
+  () => [userStore.token, userStore.userInfo?.id],
+  () => {
+    visible.value = false
+    void loadLatest()
+  },
+)
+
 watch(visible, async (isVisible) => {
   if (isVisible) {
     previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    releaseScroll ??= acquireScrollLock()
     await nextTick()
-    closeButton.value?.focus()
+    if (visible.value) {
+      closeButton.value?.focus()
+    }
   } else {
-    previousFocus?.focus()
+    releaseScroll?.()
+    releaseScroll = undefined
+    if (previousFocus?.isConnected) {
+      previousFocus.focus({ preventScroll: true })
+    }
     previousFocus = null
   }
 })
@@ -113,6 +142,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  loadSequence++
+  releaseScroll?.()
+  releaseScroll = undefined
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('focus', onFocus)
   document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -137,7 +169,7 @@ onUnmounted(() => {
         aria-describedby="announcement-dialog-content"
       >
         <header class="modal-header">
-          <span id="announcement-dialog-title">📢 {{ announcement?.title }}</span>
+          <h2 id="announcement-dialog-title">{{ announcement?.title }}</h2>
           <button
             ref="closeButton"
             class="modal-close"
@@ -178,33 +210,38 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.7);
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);
 }
 .modal-card {
   width: 100%;
   max-width: 460px;
   overflow: hidden;
   background: var(--bg-card);
-  border: 1px solid rgba(232, 168, 56, 0.2);
-  border-radius: 14px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md, 12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
 }
 .modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  padding: 18px 20px;
-  color: var(--amber);
-  border-bottom: 1px solid var(--border-subtle);
-  font-family: Cinzel, serif;
-  font-size: 1rem;
+  gap: 12px;
+  padding: 16px 16px 8px 20px;
+  color: var(--text-primary);
+}
+.modal-header h2 {
+  margin-top: 8px;
+  font: inherit;
+  font-size: 1.05rem;
   font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .modal-close {
-  width: 32px;
-  height: 32px;
+  flex: none;
+  width: 44px;
+  height: 44px;
   padding: 0;
   color: var(--text-muted);
   background: transparent;
@@ -213,17 +250,15 @@ onUnmounted(() => {
   cursor: pointer;
   font-size: 1rem;
 }
-.modal-close:hover,
-.modal-close:focus-visible {
+.modal-close:hover {
   color: var(--text-primary);
   background: var(--bg-hover);
-  outline: 1px solid var(--amber);
 }
 .modal-body {
-  max-height: min(55vh, 520px);
+  max-height: min(55dvh, 520px);
   overflow-y: auto;
-  padding: 20px;
-  color: var(--text-primary);
+  padding: 0 20px 20px;
+  color: var(--text-secondary);
   font-size: 0.9rem;
   line-height: 1.75;
   overflow-wrap: anywhere;
@@ -233,23 +268,29 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 20px 18px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border-subtle);
 }
 .published-time {
   flex: 1;
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 .modal-footer button {
   margin-left: auto;
-  padding: 9px 18px;
-  color: var(--on-amber);
-  background: var(--amber);
-  border: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: var(--text-primary);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   cursor: pointer;
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 600;
+  white-space: nowrap;
+}
+.modal-footer button:hover {
+  border-color: var(--text-muted);
 }
 </style>

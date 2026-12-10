@@ -25,6 +25,7 @@ type MyPostSummary = Pick<
 const posts = ref<MyPostSummary[]>([])
 const submittingId = ref<number | null>(null)
 const msg = ref('')
+const msgError = ref(false)
 const loading = ref(true)
 const loadError = ref('')
 
@@ -74,12 +75,19 @@ async function load() {
 
 /** 草稿/被驳回的文章重新提交审核（POST /posts/:id/submit，draft/rejected → pending） */
 async function resubmit(p: MyPostSummary) {
+  if (submittingId.value !== null) {
+    return
+  }
   submittingId.value = p.id
+  msg.value = ''
+  msgError.value = false
   try {
     await postApi.submit(p.id)
     p.status = 'pending'
+    msgError.value = false
     msg.value = '已提交审核'
   } catch (error: unknown) {
+    msgError.value = true
     msg.value = errorMessage(error, '提交失败')
   } finally {
     submittingId.value = null
@@ -98,7 +106,13 @@ function goPage(nextPage: number) {
     <h2 style="font-family: Cinzel, serif; color: var(--amber); margin-bottom: 20px">我的作品</h2>
     <p
       v-if="msg"
-      style="text-align: center; color: var(--green); font-size: 0.82rem; margin-bottom: 10px"
+      :role="msgError ? 'alert' : 'status'"
+      :style="{
+        textAlign: 'center',
+        color: msgError ? 'var(--red)' : 'var(--green)',
+        fontSize: '0.82rem',
+        marginBottom: '10px',
+      }"
       >{{ msg }}</p
     >
     <AppEmpty
@@ -141,7 +155,7 @@ function goPage(nextPage: number) {
             <span :style="{ color: statusColor[p.status] }"
               >{{ p.is_revision ? '修订' : '' }}{{ statusMap[p.status] || p.status }}</span
             >
-            <span v-if="p.public_status === 'published'">原文章公开中</span>
+            <span v-if="p.is_revision && p.public_status === 'published'">原文章公开中</span>
             <span>{{ p.view_count }} 阅读 · {{ p.created_at?.slice(0, 10) }}</span>
             <span
               v-if="p.status === 'rejected' && p.reject_reason"
@@ -153,6 +167,7 @@ function goPage(nextPage: number) {
         <div style="display: flex; gap: 8px; flex-shrink: 0">
           <button
             v-if="p.status === 'published' || p.public_status === 'published'"
+            type="button"
             style="
               padding: 6px 12px;
               background: var(--bg-card);
@@ -168,13 +183,15 @@ function goPage(nextPage: number) {
           </button>
           <button
             v-if="p.status === 'draft' || p.status === 'rejected'"
-            :disabled="submittingId === p.id"
+            type="button"
+            :disabled="submittingId !== null"
             class="resubmit-btn"
             @click="resubmit(p)"
           >
             {{ submittingId === p.id ? '提交中...' : '提交审核' }}
           </button>
           <button
+            type="button"
             style="
               padding: 6px 12px;
               background: var(--bg-card);

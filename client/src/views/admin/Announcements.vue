@@ -224,7 +224,7 @@ function removeDraft(announcement: Announcement) {
 </script>
 
 <template>
-  <main class="announcement-page">
+  <div class="announcement-page">
     <header class="page-header">
       <div>
         <h2>公告管理</h2>
@@ -433,7 +433,7 @@ function removeDraft(announcement: Announcement) {
         </div>
       </template></AppModal
     >
-  </main>
+  </div>
 </template>
 
 <style scoped>

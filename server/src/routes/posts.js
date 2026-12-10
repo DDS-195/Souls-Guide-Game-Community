@@ -12,6 +12,13 @@ const viewLimiter = rateLimit({
   message: '阅读上报过于频繁，请稍后再试',
 })
 
+router.param('id', (req, res, next, value) => {
+  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    return require('../utils/response').error(res, '文章编号无效', 400, 400)
+  }
+  next()
+})
+
 // 公开接口
 router.get('/', ah(postController.getList))
 router.get('/:id', ah(postController.getDetail))

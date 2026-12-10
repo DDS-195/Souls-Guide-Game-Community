@@ -54,12 +54,11 @@ async function reviewSnapshot(db, id) {
 
 async function getReviewDetail(id) {
   return withTransaction(async (db) => {
-    // 与内容编辑使用同一行锁，保证正文、标签、媒体属于同一版本。
-    const [[locked]] = await db.execute('SELECT id FROM posts WHERE id=? FOR UPDATE', [id])
-    if (!locked) {
+    // InnoDB REPEATABLE READ 事务提供正文、标签、媒体和历史审阅的一致性快照，不阻塞并发阅读/互动。
+    const post = await reviewSnapshot(db, id)
+    if (!post) {
       return null
     }
-    const post = await reviewSnapshot(db, id)
     const [reviews] = await db.execute(
       'SELECT id, content_version, reviewer_username, decision, reason, created_at FROM post_reviews WHERE post_id=? ORDER BY id DESC LIMIT 20',
       [id],

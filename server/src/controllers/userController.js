@@ -87,6 +87,9 @@ async function register(req, res) {
   }
 }
 
+// 用户不存在时执行等耗时哈希比对，防止通过响应时间与封禁文案枚举账号。
+const DUMMY_PASSWORD_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy'
+
 async function login(req, res) {
   const validation = validateCredentials(req.body)
   if (validation) {
@@ -95,17 +98,13 @@ async function login(req, res) {
   const { username, password } = req.body
 
   const user = await userService.findByUsername(username)
-  // 2026-08-13 修复（P2-7）：用户不存在与密码错误统一文案，堵住用户名枚举
-  if (!user) {
+  const match = await bcrypt.compare(password, user ? user.password : DUMMY_PASSWORD_HASH)
+  // 2026-08-13 修复（P2-7）：用户不存在与密码错误统一文案，且先验密再判封禁，堵住用户名与封禁状态枚举
+  if (!user || !match) {
     return response.error(res, '用户名或密码错误', 401, 401)
   }
   if (user.status === 0) {
     return response.error(res, '账号已被封禁', 403, 403)
-  }
-
-  const match = await bcrypt.compare(password, user.password)
-  if (!match) {
-    return response.error(res, '用户名或密码错误', 401, 401)
   }
 
   const token = jwt.sign(

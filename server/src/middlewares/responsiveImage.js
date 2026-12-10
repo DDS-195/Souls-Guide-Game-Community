@@ -34,7 +34,9 @@ async function variant(source, width) {
   const job = queue
     .then(async () => {
       await fs.mkdir(path.dirname(target), { recursive: true })
-      const buffer = await sharp(source, { limitInputPixels: 20000000, animated: false })
+      // 先读入 Buffer 立即关闭文件句柄，避免 Windows 下异步 sharp 解码持锁导致并发清理 unlink 失败。
+      const input = await fs.readFile(source)
+      const buffer = await sharp(input, { limitInputPixels: 20000000, animated: false })
         .timeout({ seconds: 15 })
         .rotate()
         .resize({ width, withoutEnlargement: true })
@@ -86,9 +88,13 @@ module.exports = async function responsiveImage(req, res, next) {
         etag: !!res.locals.publicMedia,
       },
       (err) => {
-        if (err && !res.headersSent) {
-          next(err)
+        if (!err || res.headersSent) {
+          return
         }
+        if (err.code === 'ECONNABORTED' || err.code === 'ECONNRESET' || err.code === 'EPIPE') {
+          return
+        }
+        next(err)
       },
     )
   } catch {

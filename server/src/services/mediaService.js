@@ -14,6 +14,22 @@ async function findMedia(id) {
   return rows[0] || null
 }
 
+async function hasActiveReference(url) {
+  if (!url || typeof url !== 'string' || !url.startsWith('/uploads/')) {
+    return false
+  }
+  const [[{ refs }]] = await pool.execute(
+    `SELECT
+      (SELECT COUNT(*) FROM upload_assets WHERE url=? AND status<>'deleted') +
+      (SELECT COUNT(*) FROM media WHERE url=?) +
+      (SELECT COUNT(*) FROM posts WHERE cover=?) +
+      (SELECT COUNT(*) FROM users WHERE avatar=?) +
+      (SELECT COUNT(*) FROM games WHERE cover=?) AS refs`,
+    [url, url, url, url, url],
+  )
+  return Number(refs) > 0
+}
+
 // 2026-08-13（P2-5）：删除 /uploads/ 下的磁盘文件。
 // 安全：URL 必须 /uploads/ 开头且解析后仍在 uploads 目录内（防路径穿越）；文件不存在/非 uploads 路径忽略
 async function unlinkUploads(url) {
@@ -26,16 +42,7 @@ async function unlinkUploads(url) {
   }
   // 任何业务引用或尚未过期的资产登记存在时都不得删除物理文件。
   // 这使旧调用方也具备共享 URL 保护，而不依赖调用者自己判断所有权。
-  const [[{ refs }]] = await pool.execute(
-    `SELECT
-      (SELECT COUNT(*) FROM upload_assets WHERE url=? AND status<>'deleted') +
-      (SELECT COUNT(*) FROM media WHERE url=?) +
-      (SELECT COUNT(*) FROM posts WHERE cover=?) +
-      (SELECT COUNT(*) FROM users WHERE avatar=?) +
-      (SELECT COUNT(*) FROM games WHERE cover=?) AS refs`,
-    [url, url, url, url, url],
-  )
-  if (Number(refs) > 0) {
+  if (await hasActiveReference(url)) {
     return false
   }
   try {
@@ -48,4 +55,4 @@ async function unlinkUploads(url) {
   return true
 }
 
-module.exports = { findMedia, unlinkUploads }
+module.exports = { findMedia, unlinkUploads, hasActiveReference }

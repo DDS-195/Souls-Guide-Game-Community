@@ -7,6 +7,7 @@ import { toast } from './utils/toast'
 import AnnouncementModal from './components/AnnouncementModal.vue'
 import BrandMark from './components/BrandMark.vue'
 import AppearanceToggle from './components/AppearanceToggle.vue'
+import UserAvatar from './components/UserAvatar.vue'
 import { articleReturnLocation } from './utils/articleMotion'
 
 const router = useRouter()
@@ -96,31 +97,27 @@ onMounted(async () => {
 
 <template>
   <!-- 子页面顶栏（非 Tab 页面） -->
-  <div
-    v-if="isSubPage"
-    class="sub-topbar"
-  >
-    <button
-      type="button"
-      class="sub-back"
-      aria-label="返回上一级"
-      style="background: none; border: 0; font: inherit"
-      @click="goBack"
-    >
-      ←
+  <div v-if="isSubPage" class="sub-topbar">
+    <button type="button" class="sub-back" aria-label="返回上一级" @click="goBack">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m12 5-7 7 7 7M5 12h14" />
+      </svg>
     </button>
-    <div class="sub-brand">SoulsGuide<span>玩家手记</span></div>
+    <div class="sub-brand">SoulsGuide</div>
     <AppearanceToggle compact />
   </div>
 
-  <header
-    v-if="isMobile && !isSubPage"
-    class="mobile-header"
-  >
+  <header v-if="isMobile && !isSubPage" class="mobile-header">
     <div class="mobile-header-top">
-      <h2
-        ><span class="header-brand"><BrandMark />SoulsGuide</span></h2
-      >
+      <div class="header-brand"><BrandMark />SoulsGuide</div>
       <AppearanceToggle compact />
     </div>
   </header>
@@ -132,7 +129,6 @@ onMounted(async () => {
     >
       <div class="sidebar-logo">
         <div class="brand-lockup"><BrandMark /><strong class="brand-name">SoulsGuide</strong></div>
-        <span>THE PLAYER'S JOURNAL</span>
       </div>
       <nav class="sidebar-nav">
         <router-link
@@ -460,18 +456,11 @@ onMounted(async () => {
           class="user-card"
           :to="'/me/profile'"
         >
-          <div
-            class="user-avatar"
-            :style="
-              userStore.userInfo?.avatar
-                ? { background: `url(${userStore.userInfo.avatar}) center/cover` }
-                : {}
-            "
-          >
-            <span v-if="!userStore.userInfo?.avatar">{{
-              (userStore.userInfo?.nickname || userStore.userInfo?.username || 'U').charAt(0)
-            }}</span>
-          </div>
+          <UserAvatar
+            :src="userStore.userInfo?.avatar"
+            :name="userStore.userInfo?.nickname || userStore.userInfo?.username || 'U'"
+            :size="34"
+          />
           <div class="user-info">
             <div class="name">{{
               userStore.userInfo?.nickname || userStore.userInfo?.username || '用户'
@@ -482,6 +471,7 @@ onMounted(async () => {
         <!-- 游客登录入口：桌面端侧边栏此前无任何登录按钮（游客只能靠守卫踢跳，入口隐蔽） -->
         <button
           v-else
+          type="button"
           class="sidebar-login-btn"
           @click="router.push('/login')"
           >登录 / 注册</button
